@@ -10,9 +10,10 @@
         #left-toolbox { width: 200px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; border-left: none; }
         
         /* Artboard & Canvas Layout */
-        #center-panel { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; background-color: #555555; }
+        #center-panel { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; background-color: #555555; position: relative; }
         #tab-bar { display: flex; background: #222222; padding: 10px 10px 0 10px; gap: 5px; overflow-x: auto; flex-shrink: 0; align-items: flex-end; border-bottom: 1px solid #444; }
-        #center-canvas { flex-grow: 1; display: grid; place-items: center; overflow: auto; padding: 20px; }
+        #center-canvas { flex-grow: 1; display: grid; place-items: center; overflow: auto; padding: 20px; position: relative; }
+        #center-canvas.drag-over svg { outline: 3px dashed #64b5f6; outline-offset: -6px; }
         
         /* Tab Styles */
         .tab { padding: 8px 15px; background: #333333; cursor: pointer; border-radius: 6px 6px 0 0; font-size: 13px; font-weight: bold; border: 1px solid #444; border-bottom: none; display: flex; align-items: center; gap: 8px; color: #aaa; transition: background 0.2s; margin-bottom: -1px; white-space: nowrap; }
@@ -27,6 +28,7 @@
         
         button { padding: 10px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 4px; font-weight: bold; }
         button:hover { background-color: #45a049; }
+        button:disabled { background-color: #444; color: #777; cursor: not-allowed; }
         .btn-orange { background-color: #ff9800; }
         .btn-orange:hover { background-color: #f57c00; }
         .btn-purple { background-color: #9c27b0; }
@@ -37,10 +39,12 @@
         .btn-pink:hover { background-color: #c2185b; }
         .btn-blue { background-color: #2196F3; }
         .btn-blue:hover { background-color: #1976D2; }
+        .btn-indigo { background-color: #3f51b5; }
+        .btn-indigo:hover:not(:disabled) { background-color: #303f9f; }
         .delete-btn { background-color: #f44336; padding: 6px; font-size: 12px; margin-top: 10px; width: 100%; color: white; border: none; border-radius: 3px; cursor: pointer;}
         .delete-btn:hover { background-color: #d32f2f; }
 
-        .btn-toggle { background-color: #222; border: 1px solid #555; color: #fff; padding: 8px 4px; width: 100%; font-weight: normal; font-size: 13px; text-align: center; }
+        .btn-toggle { background-color: #222; border: 1px solid #555; color: #fff; padding: 8px 4px; width: 100%; font-weight: normal; font-size: 12px; text-align: center; }
         .btn-toggle:hover:not(:disabled) { background-color: #444; }
         .btn-toggle:disabled { color: #666; border-color: #444; background-color: #1a1a1a; cursor: not-allowed; }
 
@@ -66,14 +70,71 @@
         .resize-handle { cursor: crosshair; opacity: 0; transition: opacity 0.2s ease-in-out; }
         .resize-handle:hover { r: 8; }
         .hover-group:hover .resize-handle, .hover-group.selected .resize-handle { opacity: 1; }
-        
+
         h3 { color: #eee; }
         hr { border-top-color: #444 !important; }
+
+        /* GenBank Feature Selection Modal */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+            display: none; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #2f3136; color: #e0e0e0; border: 1px solid #555; border-radius: 8px;
+            width: 640px; max-width: 94vw; max-height: 88vh; display: flex; flex-direction: column;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+        .modal-header {
+            padding: 15px 20px; border-bottom: 1px solid #444; display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-header h3 { margin: 0; font-size: 16px; color: #90caf9; }
+        .modal-body { padding: 14px 20px; overflow-y: auto; flex-grow: 1; }
+        .modal-section-box {
+            background: #242629; border: 1px solid #3f4248; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px;
+        }
+        .modal-section-title {
+            font-size: 11px; font-weight: bold; color: #90caf9; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 7px;
+        }
+        .type-filter-grid {
+            display: flex; flex-wrap: wrap; gap: 6px;
+        }
+        .type-filter-chip {
+            display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+            background: #32353b; border: 1px solid #4a4e57; border-radius: 14px;
+            font-size: 12px; color: #e0e0e0; cursor: pointer; user-select: none;
+        }
+        .type-filter-chip:hover { background: #3c4047; }
+        .type-filter-chip input[type="checkbox"] { accent-color: #2196F3; cursor: pointer; margin: 0; }
+        .modal-controls {
+            display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px;
+        }
+        .modal-controls button { padding: 6px 10px; font-size: 11px; background: #444; }
+        .modal-controls button:hover { background: #555; }
+        .feature-list {
+            display: flex; flex-direction: column; gap: 5px;
+        }
+        .feature-row {
+            display: flex; align-items: center; gap: 10px; padding: 7px 10px;
+            background: #242629; border: 1px solid #3f4248; border-radius: 5px; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .feature-row:hover { background: #2c2f34; }
+        .feature-row input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #2196F3; flex-shrink: 0; }
+        .feature-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+        .feature-name { font-weight: bold; font-size: 13px; color: #fff; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .feature-type-badge {
+            font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #3a3f4b; color: #90caf9; flex-shrink: 0;
+        }
+        .feature-pos { font-size: 11px; color: #aaa; font-family: monospace; flex-shrink: 0; }
+        .modal-footer {
+            padding: 13px 20px; border-top: 1px solid #444; display: flex; justify-content: flex-end; gap: 10px; background: #282a2e; border-radius: 0 0 8px 8px;
+        }
 
         @media (max-width: 768px) {
             body { flex-direction: column; overflow: auto; height: auto; }
             #left-toolbox { width: 100%; border: none; border-bottom: 1px solid #444; flex-direction: row; flex-wrap: wrap; }
-            #left-toolbox button { flex: 1 1 45%; }
+            #left-toolbox > button { flex: 1 1 45%; }
             #right-properties { width: 100%; border: none; border-top: 1px solid #444; }
             #center-panel { min-height: 60vh; overflow: visible; }
         }
@@ -88,22 +149,39 @@
         <button id="btn-add-linear" class="btn-teal">+ Add Linear DNA</button>
         <button id="btn-add-recomb" class="btn-pink">+ Add Recombination</button>
         <button id="btn-add-text" class="btn-purple">+ Add Text</button>
+
+        <hr style="width: 100%; border: 0; border-top: 1px solid #444; margin: 6px 0;">
+        <button id="btn-import-gb" class="btn-indigo" style="font-size: 12px;">Import GenBank (.gb)</button>
+        <button id="btn-edit-gb" class="btn-indigo" style="font-size: 12px;" disabled>Edit GenBank Features</button>
+        <input type="file" id="gb-file-input" accept=".gb,.gbk,.genbank,.txt" style="display: none;">
+
+        <div id="gb-layout-panel" style="display: none; width: 100%; box-sizing: border-box; background: #262b38; padding: 8px 10px; border-radius: 5px; border: 1px solid #4a5878;">
+            <div style="font-size: 12px; font-weight: bold; color: #90caf9; margin-bottom: 6px;">Position Mode</div>
+            <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                <button type="button" id="btn-mode-uniform" class="btn-toggle" style="flex: 1; font-size: 11px; padding: 6px 3px;">Equal Len</button>
+                <button type="button" id="btn-mode-exact" class="btn-toggle" style="flex: 1; font-size: 11px; padding: 6px 3px;">Exact Pos</button>
+            </div>
+            <div style="font-size: 10px; color: #aaa; line-height: 1.35;" id="gb-mode-desc"></div>
+        </div>
+
+        <div style="width: 100%; box-sizing: border-box; background: #262a33; padding: 8px 10px; border-radius: 5px; border: 1px solid #444c5c;">
+            <label style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-size: 12px; font-weight: bold; color: #90caf9; cursor: pointer;">
+                <span>Keep Gene Spacing</span>
+                <input type="checkbox" id="input-keep-spacing" style="margin: 0;">
+            </label>
+            <div style="font-size: 10px; color: #aaa; line-height: 1.35;">
+                Adjust adjacent gene length automatically when resizing.
+            </div>
+        </div>
         
-        <p style="font-size: 11px; color: #aaa; margin-top: 5px; width: 100%; line-height: 1.4;">
-            * Drag on empty canvas or Shift + Click to select multiple items.<br>
-            * Ctrl+C / Ctrl+V to duplicate selected items.<br>
-            * Select a Linear DNA first to add items to it.<br>
-            * Scroll mouse wheel on canvas to rotate plasmid genes (+Shift for fine).<br>
-            * Drag plasmid ring or title to move the entire plasmid.
-        </p>
-        
-        <hr style="width: 100%; border: 0; border-top: 1px solid #444; margin: 10px 0;">
-        
-        <div style="font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #ccc; width: 100%;">Export As:</div>
-        <div style="display: flex; gap: 5px; width: 100%;">
-            <button id="btn-export-svg" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">SVG</button>
-            <button id="btn-export-png" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">PNG</button>
-            <button id="btn-export-jpeg" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">JPEG</button>
+        <div style="margin-top: auto; padding-top: 24px; width: 100%;">
+            <hr style="width: 100%; border: 0; border-top: 1px solid #444; margin: 0 0 12px 0;">
+            <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #ccc; width: 100%;">Export As:</div>
+            <div style="display: flex; gap: 5px; width: 100%;">
+                <button id="btn-export-svg" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">SVG</button>
+                <button id="btn-export-png" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">PNG</button>
+                <button id="btn-export-jpeg" class="btn-blue" style="flex: 1; padding: 10px 5px; font-size: 12px;">JPEG</button>
+            </div>
         </div>
     </div>
 
@@ -135,17 +213,68 @@
         </div>
         <div class="input-group">
             <label>Gene Thickness</label>
-            <input type="number" id="input-thickness" min="5" max="50">
+            <input type="number" id="input-thickness" min="5" max="100" value="40">
         </div>
         <div class="input-group">
             <label>Global Font Size</label>
-            <input type="number" id="input-font-size" min="8" max="36">
+            <input type="number" id="input-font-size" min="8" max="36" value="14">
         </div>
         
         <hr style="margin: 20px 0; border: 0; border-top: 2px dashed #555;">
         
         <h3 style="margin: 0 0 10px 0; font-size: 16px; color: #eee;">Selected Item</h3>
         <div id="selection-container"></div>
+    </div>
+
+    <!-- GenBank Feature Selection Modal -->
+    <div id="gb-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="gb-modal-title">Select Features to Display</h3>
+                <button id="btn-close-gb-modal" style="background: transparent; color: #aaa; font-size: 20px; padding: 0 6px;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size: 12px; color: #bbb; margin-bottom: 10px;" id="gb-modal-subtitle"></div>
+
+                <!-- Layout Mode & Spacing Settings -->
+                <div class="modal-section-box" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 12px; font-weight: bold; color: #ccc;">Layout Mode:</span>
+                        <select id="gb-layout-mode-select" style="padding: 5px 8px; background: #1e2024; color: #fff; border: 1px solid #555; border-radius: 4px; font-size: 12px;">
+                            <option value="exact" selected>Exact Position &amp; Length (GenBank bp)</option>
+                            <option value="uniform">Equal Length &amp; Spacing</option>
+                        </select>
+                    </div>
+                    <div id="gb-gap-wrapper" style="display: flex; align-items: center; gap: 5px;">
+                        <label for="gb-gap-input" style="font-size: 12px; color: #ccc; font-weight: bold;">Spacing (bp):</label>
+                        <input type="number" id="gb-gap-input" value="100" min="0" max="1000" style="width: 65px; padding: 4px 6px; background: #1e2024; color: #fff; border: 1px solid #555; border-radius: 4px;">
+                    </div>
+                </div>
+
+                <!-- Feature Type Filter Checkboxes -->
+                <div class="modal-section-box">
+                    <div class="modal-section-title">Filter Displayed List by Feature Type</div>
+                    <div id="gb-type-filters" class="type-filter-grid"></div>
+                </div>
+
+                <!-- Selection Actions & Text Filter -->
+                <div class="modal-controls">
+                    <button type="button" id="btn-gb-check-visible" style="background: #2b579a;">Check Visible</button>
+                    <button type="button" id="btn-gb-uncheck-visible" style="background: #444;">Uncheck Visible</button>
+                    <button type="button" id="btn-gb-select-all">Select All</button>
+                    <button type="button" id="btn-gb-deselect-all">Deselect All</button>
+                    <button type="button" id="btn-gb-no-primers">Exclude Primers</button>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <input type="text" id="gb-filter-input" placeholder="Search by feature name or position..." style="width: 100%; box-sizing: border-box; padding: 7px 10px; background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; font-size: 12px;">
+                </div>
+                <div id="gb-feature-list" class="feature-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-cancel-gb-modal" style="background: #555;">Cancel</button>
+                <button type="button" id="btn-apply-gb-features" class="btn-blue">Apply to Map</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -156,6 +285,7 @@
         const inputShowPlasmid = document.getElementById("input-show-plasmid"); 
         const inputThickness = document.getElementById("input-thickness");
         const inputFontSize = document.getElementById("input-font-size"); 
+        const inputKeepSpacing = document.getElementById("input-keep-spacing");
         const selectionContainer = document.getElementById("selection-container");
         const btnAddGene = document.getElementById("btn-add-gene");
         const btnAddSite = document.getElementById("btn-add-site");
@@ -165,6 +295,24 @@
         const btnExportSvg = document.getElementById("btn-export-svg");
         const btnExportPng = document.getElementById("btn-export-png");
         const btnExportJpeg = document.getElementById("btn-export-jpeg");
+
+        const btnImportGb = document.getElementById("btn-import-gb");
+        const btnEditGb = document.getElementById("btn-edit-gb");
+        const gbFileInput = document.getElementById("gb-file-input");
+        const gbModal = document.getElementById("gb-modal");
+        const gbModalTitle = document.getElementById("gb-modal-title");
+        const gbModalSubtitle = document.getElementById("gb-modal-subtitle");
+        const gbTypeFilters = document.getElementById("gb-type-filters");
+        const gbFeatureList = document.getElementById("gb-feature-list");
+        const gbLayoutModeSelect = document.getElementById("gb-layout-mode-select");
+        const gbGapWrapper = document.getElementById("gb-gap-wrapper");
+        const gbGapInput = document.getElementById("gb-gap-input");
+        const gbFilterInput = document.getElementById("gb-filter-input");
+
+        const gbLayoutPanel = document.getElementById("gb-layout-panel");
+        const btnModeUniform = document.getElementById("btn-mode-uniform");
+        const btnModeExact = document.getElementById("btn-mode-exact");
+        const gbModeDesc = document.getElementById("gb-mode-desc");
 
         const DEFAULT_CENTER = 400;
         let plasmidX = DEFAULT_CENTER;
@@ -180,14 +328,155 @@
         let linearsData = []; let nextLinearId = 1;
         let recombsData = []; let nextRecombId = 1;
 
-        // 複数選択管理配列: [{ type: 'gene'|'site'|'text'|'linear'|'recomb', id: number }]
-        let selectedItems = [];
+        let currentGenBankData = null;
+        let modalGenBankDraft = null;
+        let modalVisibleTypes = new Set();
 
-        // クリップボード（コピー＆ペースト用）
+        let selectedItems = [];
         let clipboardItems = [];
         let pasteCount = 0;
 
         let history = []; let historyIndex = -1; let isRestoring = false;
+
+        // ==========================================
+        // HTMLタグ対応（太字・斜体・下線・上付き・下付き）パーサー＆SVG変換
+        // ==========================================
+        const _richParserDiv = document.createElement("div");
+
+        function parseRichTextRuns(rawStr, defaultBold = true, defaultItalic = false) {
+            if (rawStr === undefined || rawStr === null) {
+                return { runs: [], effectiveBaseBold: defaultBold };
+            }
+            const str = String(rawStr);
+            if (!str) {
+                return { runs: [], effectiveBaseBold: defaultBold };
+            }
+
+            // <b> または <strong> が明示的に含まれている場合、タグ外のベース太字を解除して太字箇所を際立たせる
+            const hasExplicitBoldTag = /<(b|strong)\b/i.test(str);
+            const effectiveBaseBold = hasExplicitBoldTag ? false : defaultBold;
+
+            _richParserDiv.innerHTML = str;
+            const runs = [];
+
+            function traverse(node, state) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    if (node.nodeValue) {
+                        runs.push({
+                            text: node.nodeValue,
+                            bold: state.bold,
+                            italic: state.italic,
+                            underline: state.underline,
+                            sub: state.sub,
+                            sup: state.sup
+                        });
+                    }
+                    return;
+                }
+                if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+                const tag = node.tagName.toUpperCase();
+                const nextState = { ...state };
+                if (tag === "B" || tag === "STRONG") nextState.bold = true;
+                else if (tag === "I" || tag === "EM") nextState.italic = true;
+                else if (tag === "U") nextState.underline = true;
+                else if (tag === "SUB") { nextState.sub = true; nextState.sup = false; }
+                else if (tag === "SUP") { nextState.sup = true; nextState.sub = false; }
+
+                node.childNodes.forEach(child => traverse(child, nextState));
+            }
+
+            _richParserDiv.childNodes.forEach(child => {
+                traverse(child, {
+                    bold: effectiveBaseBold,
+                    italic: defaultItalic,
+                    underline: false,
+                    sub: false,
+                    sup: false
+                });
+            });
+
+            _richParserDiv.innerHTML = "";
+            return { runs, effectiveBaseBold };
+        }
+
+        function stripHtmlTags(rawStr) {
+            if (rawStr === undefined || rawStr === null) return "";
+            const { runs } = parseRichTextRuns(rawStr, false, false);
+            return runs.map(r => r.text).join("");
+        }
+
+        function buildSvgRichContent(rawStr, defaultBold = true, defaultItalic = false) {
+            const { runs, effectiveBaseBold } = parseRichTextRuns(rawStr, defaultBold, defaultItalic);
+            if (runs.length === 0) {
+                return { innerSvg: "", baseBold: effectiveBaseBold };
+            }
+
+            let innerSvg = "";
+            runs.forEach(run => {
+                const escaped = escapeHtml(run.text);
+                const attrs = [];
+                if (run.bold !== effectiveBaseBold) {
+                    attrs.push(`font-weight="${run.bold ? "bold" : "normal"}"`);
+                }
+                if (run.italic !== defaultItalic) {
+                    attrs.push(`font-style="${run.italic ? "italic" : "normal"}"`);
+                }
+                if (run.underline) {
+                    attrs.push(`text-decoration="underline"`);
+                }
+                if (run.sub) {
+                    attrs.push(`baseline-shift="sub" font-size="75%"`);
+                } else if (run.sup) {
+                    attrs.push(`baseline-shift="super" font-size="75%"`);
+                }
+
+                if (attrs.length > 0) {
+                    innerSvg += `<tspan ${attrs.join(" ")}>${escaped}</tspan>`;
+                } else {
+                    innerSvg += escaped;
+                }
+            });
+
+            return { innerSvg, baseBold: effectiveBaseBold };
+        }
+
+        const _measureCanvas = document.createElement("canvas");
+        const _measureCtx = _measureCanvas.getContext("2d");
+        function measureLabelWidthPx(text, fontSize, isItalic = false) {
+            if (!text) return 0;
+            const { runs } = parseRichTextRuns(text, true, isItalic);
+            if (runs.length === 0) return 0;
+            let totalWidth = 0;
+            runs.forEach(run => {
+                const sz = (run.sub || run.sup) ? fontSize * 0.75 : fontSize;
+                _measureCtx.font = `${run.italic ? "italic " : ""}${run.bold ? "bold " : ""}${sz}px Arial, "Helvetica Neue", sans-serif`;
+                totalWidth += _measureCtx.measureText(run.text).width;
+            });
+            return totalWidth;
+        }
+
+        function updateGenBankButtonState() {
+            const hasGb = !!currentGenBankData;
+            btnEditGb.disabled = !hasGb;
+            gbLayoutPanel.style.display = hasGb ? "block" : "none";
+            if (hasGb) {
+                const mode = currentGenBankData.layoutMode || "exact";
+                if (mode === "exact") {
+                    btnModeExact.style.backgroundColor = "#1976D2";
+                    btnModeExact.style.borderColor = "#64b5f6";
+                    btnModeUniform.style.backgroundColor = "#222";
+                    btnModeUniform.style.borderColor = "#555";
+                    gbModeDesc.textContent = "Exact GenBank start/end coordinates and bp lengths.";
+                } else {
+                    btnModeUniform.style.backgroundColor = "#1976D2";
+                    btnModeUniform.style.borderColor = "#64b5f6";
+                    btnModeExact.style.backgroundColor = "#222";
+                    btnModeExact.style.borderColor = "#555";
+                    gbModeDesc.textContent = `Equal-length blocks (${currentGenBankData.gapBp ?? 100} bp gap).`;
+                }
+            }
+        }
 
         function isSelectedItem(type, id) {
             return selectedItems.some(item => item.type === type && item.id === id);
@@ -240,11 +529,13 @@
                 plasmidName: inputName.value, plasmidLength: inputLength.value,
                 showLength: inputShowLength.checked, showPlasmid: inputShowPlasmid.checked,
                 thickness: inputThickness.value, globalFontSize: inputFontSize.value,
+                keepSpacing: inputKeepSpacing.checked,
                 plasmidX, plasmidY,
+                genbankData: currentGenBankData ? JSON.parse(JSON.stringify(currentGenBankData)) : null,
                 history, historyIndex,
                 selectedItems: JSON.parse(JSON.stringify(selectedItems))
             };
-            artboard.title = inputName.value || "Untitled Plasmid";
+            artboard.title = stripHtmlTags(inputName.value) || "Untitled Plasmid";
         }
 
         function loadFromArtboard(id) {
@@ -267,14 +558,17 @@
             inputShowLength.checked = d.showLength; 
             inputShowPlasmid.checked = d.showPlasmid !== undefined ? d.showPlasmid : true;
             inputThickness.value = d.thickness; inputFontSize.value = d.globalFontSize;
+            inputKeepSpacing.checked = d.keepSpacing !== undefined ? d.keepSpacing : false;
             plasmidX = d.plasmidX !== undefined ? d.plasmidX : DEFAULT_CENTER;
             plasmidY = d.plasmidY !== undefined ? d.plasmidY : DEFAULT_CENTER;
+            currentGenBankData = d.genbankData ? JSON.parse(JSON.stringify(d.genbankData)) : null;
             
             history = d.history; historyIndex = d.historyIndex;
             selectedItems = d.selectedItems ? JSON.parse(JSON.stringify(d.selectedItems)) : [];
             
             if (history.length === 0) saveState(); 
             
+            updateGenBankButtonState();
             renderTabs();
             renderSelection();
             drawMap();
@@ -295,8 +589,9 @@
                     genes: [], sites: [], texts: [], linears: [], recombs: [],
                     nextGeneId: 1, nextSiteId: 1, nextTextId: 1, nextLinearId: 1, nextRecombId: 1,
                     plasmidName: "New Plasmid", plasmidLength: 5000, showLength: true, showPlasmid: true,
-                    thickness: 15, globalFontSize: 14,
+                    thickness: 40, globalFontSize: 14, keepSpacing: false,
                     plasmidX: DEFAULT_CENTER, plasmidY: DEFAULT_CENTER,
+                    genbankData: null,
                     history: [], historyIndex: -1,
                     selectedItems: []
                 }
@@ -321,10 +616,11 @@
             let html = "";
             artboards.forEach(a => {
                 const isActive = a.id === activeArtboardId ? " active" : "";
-                const title = a.id === activeArtboardId ? (inputName.value || "Untitled Plasmid") : a.title;
+                const rawTitle = a.id === activeArtboardId ? inputName.value : a.title;
+                const title = stripHtmlTags(rawTitle) || "Untitled Plasmid";
                 html += `
                     <div class="tab${isActive}" onclick="switchArtboard(${a.id})">
-                        ${title}
+                        ${escapeHtml(title)}
                         ${artboards.length > 1 ? `<span class="tab-close" onclick="event.stopPropagation(); closeArtboard(${a.id})">&times;</span>` : ''}
                     </div>`;
             });
@@ -338,8 +634,9 @@
                 genes: [], sites: [], texts: [], linears: [], recombs: [],
                 nextGeneId: 1, nextSiteId: 1, nextTextId: 1, nextLinearId: 1, nextRecombId: 1,
                 plasmidName: "Untitled Plasmid", plasmidLength: 5000, showLength: true, showPlasmid: true,
-                thickness: 15, globalFontSize: 14,
+                thickness: 40, globalFontSize: 14, keepSpacing: false,
                 plasmidX: DEFAULT_CENTER, plasmidY: DEFAULT_CENTER,
+                genbankData: null,
                 history: [], historyIndex: -1,
                 selectedItems: []
             }
@@ -356,7 +653,9 @@
                 plasmidName: inputName.value, plasmidLength: inputLength.value, showLength: inputShowLength.checked,
                 showPlasmid: inputShowPlasmid.checked,
                 thickness: inputThickness.value, globalFontSize: inputFontSize.value,
+                keepSpacing: inputKeepSpacing.checked,
                 plasmidX, plasmidY,
+                genbankData: currentGenBankData ? JSON.parse(JSON.stringify(currentGenBankData)) : null,
                 selectedItems: JSON.parse(JSON.stringify(selectedItems))
             };
 
@@ -380,17 +679,536 @@
             inputShowLength.checked = state.showLength; 
             inputShowPlasmid.checked = state.showPlasmid !== undefined ? state.showPlasmid : true;
             inputThickness.value = state.thickness; inputFontSize.value = state.globalFontSize;
+            inputKeepSpacing.checked = state.keepSpacing !== undefined ? state.keepSpacing : false;
             plasmidX = state.plasmidX !== undefined ? state.plasmidX : DEFAULT_CENTER;
             plasmidY = state.plasmidY !== undefined ? state.plasmidY : DEFAULT_CENTER;
+            currentGenBankData = state.genbankData ? JSON.parse(JSON.stringify(state.genbankData)) : null;
             
             selectedItems = state.selectedItems ? JSON.parse(JSON.stringify(state.selectedItems)) : [];
 
             historyIndex = index;
+            updateGenBankButtonState();
             renderTabs(); renderSelection(); drawMap(); isRestoring = false;
         }
 
         function undo() { if (historyIndex > 0) restoreState(historyIndex - 1); }
         function redo() { if (historyIndex < history.length - 1) restoreState(historyIndex + 1); }
+
+        // ==========================================
+        // GenBank (.gb / .gbk) パーサー & UIロジック
+        // ==========================================
+        function getDefaultFeatureColor(type) {
+            const t = (type || "").toLowerCase();
+            if (t === "promoter") return "#00a1ee";
+            if (t === "terminator") return "#ff9ccd";
+            if (t === "protein_bind") return "#00ff2c";
+            if (t === "primer" || t === "primer_bind") return "#f7977a";
+            if (t === "cds") return "#84b0dc";
+            if (t === "rep_origin") return "#b4abac";
+            return "#84b0dc";
+        }
+
+        function parseGenBank(rawText) {
+            if (!rawText || typeof rawText !== "string") return null;
+            const lines = rawText.replace(/\r\n/g, "\n").split("\n");
+
+            let plasmidName = "Imported Plasmid";
+            let totalBp = 5000;
+
+            for (let i = 0; i < Math.min(lines.length, 15); i++) {
+                const match = lines[i].match(/LOCUS\s+(\S+)\s+(\d+)\s*bp/i);
+                if (match) {
+                    plasmidName = match[1];
+                    totalBp = parseInt(match[2], 10) || 5000;
+                    break;
+                }
+            }
+
+            let inFeatures = false;
+            const featureLines = [];
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                if (/^FEATURES\b/i.test(line.trim())) {
+                    inFeatures = true;
+                    continue;
+                }
+                if (/^(ORIGIN|CONTIG|BASE COUNT|\/\/)\b/i.test(line.trim())) {
+                    if (inFeatures) break;
+                }
+                if (inFeatures) {
+                    featureLines.push(line);
+                }
+            }
+
+            if (featureLines.length === 0) return null;
+
+            const parsedFeatures = [];
+            let current = null;
+            let activeQualifier = null;
+
+            const finalizeFeature = (f) => {
+                if (!f) return;
+                const isComplement = /complement\(/i.test(f.rawLocation);
+                const nums = f.rawLocation.match(/\d+/g);
+                if (!nums || nums.length === 0) return;
+                const intNums = nums.map(n => parseInt(n, 10));
+                const start = Math.min(...intNums);
+                const end = Math.max(...intNums);
+
+                const q = f.qualifiers;
+                let name = q.label || q.gene || q.product || q.standard_name || f.type;
+                if (!q.label && !q.gene && !q.product && q.note) {
+                    name = q.note.replace(/^sequence:\s*/i, "").slice(0, 30);
+                }
+
+                let color = q.color || q.ApEinfo_fwdcolor || q.ApEinfo_revcolor || "";
+                if (color && !color.startsWith("#") && /^[0-9a-fA-F]{6}$/.test(color)) {
+                    color = "#" + color;
+                }
+                if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+                    color = getDefaultFeatureColor(f.type);
+                }
+
+                const defaultSelected = f.type.toLowerCase() !== "primer" && f.type.toLowerCase() !== "primer_bind";
+
+                parsedFeatures.push({
+                    uid: parsedFeatures.length + 1,
+                    type: f.type,
+                    name: name,
+                    start: start,
+                    end: end,
+                    complement: isComplement,
+                    color: color,
+                    selected: defaultSelected
+                });
+            };
+
+            for (let i = 0; i < featureLines.length; i++) {
+                const line = featureLines[i];
+                if (!line.trim()) continue;
+
+                const headerMatch = line.match(/^\s{1,10}([A-Za-z0-9_'-]+)\s+([^\s\/].*)$/);
+                if (headerMatch && !line.trim().startsWith("/")) {
+                    finalizeFeature(current);
+                    current = {
+                        type: headerMatch[1],
+                        rawLocation: headerMatch[2].trim(),
+                        qualifiers: {}
+                    };
+                    activeQualifier = null;
+                    continue;
+                }
+
+                if (!current) continue;
+
+                const trimmed = line.trim();
+                const qualMatch = trimmed.match(/^\/([A-Za-z0-9_'-]+)(?:=(.*))?$/);
+                if (qualMatch) {
+                    const qKey = qualMatch[1];
+                    let qVal = qualMatch[2] !== undefined ? qualMatch[2].trim() : "true";
+                    if (qVal.startsWith('"') && qVal.endsWith('"') && qVal.length >= 2) {
+                        qVal = qVal.slice(1, -1);
+                    } else if (qVal.startsWith('"')) {
+                        qVal = qVal.slice(1);
+                    }
+                    current.qualifiers[qKey] = qVal;
+                    activeQualifier = qKey;
+                } else if (activeQualifier) {
+                    let cont = trimmed;
+                    if (cont.endsWith('"')) cont = cont.slice(0, -1);
+                    current.qualifiers[activeQualifier] += " " + cont;
+                } else {
+                    current.rawLocation += trimmed;
+                }
+            }
+            finalizeFeature(current);
+
+            if (parsedFeatures.length === 0) return null;
+
+            return {
+                plasmidName,
+                totalBp,
+                gapBp: 100,
+                layoutMode: "exact",
+                features: parsedFeatures
+            };
+        }
+
+        function renderGenBankTypeFilters() {
+            if (!modalGenBankDraft) return;
+            const counts = new Map();
+            modalGenBankDraft.features.forEach(f => {
+                counts.set(f.type, (counts.get(f.type) || 0) + 1);
+            });
+
+            gbTypeFilters.innerHTML = "";
+            counts.forEach((count, typeName) => {
+                const chip = document.createElement("label");
+                chip.className = "type-filter-chip";
+                const isChecked = modalVisibleTypes.has(typeName);
+                chip.innerHTML = `
+                    <input type="checkbox" ${isChecked ? "checked" : ""}>
+                    <span>${escapeHtml(typeName)}</span>
+                    <span style="color: #90caf9; font-size: 11px;">(${count})</span>
+                `;
+                const cb = chip.querySelector("input[type='checkbox']");
+                cb.addEventListener("change", () => {
+                    if (cb.checked) modalVisibleTypes.add(typeName);
+                    else modalVisibleTypes.delete(typeName);
+                    renderGenBankModalList();
+                });
+                gbTypeFilters.appendChild(chip);
+            });
+        }
+
+        function getFilteredModalFeatures() {
+            if (!modalGenBankDraft) return [];
+            const filterText = (gbFilterInput.value || "").trim().toLowerCase();
+            return modalGenBankDraft.features.filter(feat => {
+                if (!modalVisibleTypes.has(feat.type)) return false;
+                if (filterText) {
+                    const matchName = feat.name.toLowerCase().includes(filterText);
+                    const matchType = feat.type.toLowerCase().includes(filterText);
+                    const matchPos = `${feat.start}..${feat.end}`.includes(filterText);
+                    if (!matchName && !matchType && !matchPos) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderGenBankModalList() {
+            if (!modalGenBankDraft) return;
+            gbFeatureList.innerHTML = "";
+            const visibleFeatures = getFilteredModalFeatures();
+
+            if (visibleFeatures.length === 0) {
+                gbFeatureList.innerHTML = `<div style="text-align: center; color: #888; font-size: 12px; padding: 16px;">No features match the selected type/search filter.</div>`;
+                return;
+            }
+
+            visibleFeatures.forEach(feat => {
+                const row = document.createElement("label");
+                row.className = "feature-row";
+                const bpLen = Math.max(1, feat.end - feat.start + 1);
+                row.innerHTML = `
+                    <input type="checkbox" ${feat.selected ? "checked" : ""}>
+                    <span class="feature-swatch" style="background-color: ${escapeHtml(feat.color)};"></span>
+                    <span class="feature-name" title="${escapeHtml(feat.name)}">${escapeHtml(feat.name)}</span>
+                    <span class="feature-type-badge">${escapeHtml(feat.type)}</span>
+                    <span class="feature-pos">${feat.start}..${feat.end} (${bpLen} bp)</span>
+                `;
+                const cb = row.querySelector("input[type='checkbox']");
+                cb.addEventListener("change", () => {
+                    feat.selected = cb.checked;
+                });
+                gbFeatureList.appendChild(row);
+            });
+        }
+
+        function updateModalLayoutModeUI() {
+            const isUniform = gbLayoutModeSelect.value === "uniform";
+            gbGapWrapper.style.opacity = isUniform ? "1" : "0.45";
+            gbGapInput.disabled = !isUniform;
+        }
+
+        function openGenBankModal(gbObj) {
+            modalGenBankDraft = JSON.parse(JSON.stringify(gbObj));
+            modalVisibleTypes = new Set(modalGenBankDraft.features.map(f => f.type));
+
+            gbModalTitle.textContent = `Select Features: ${stripHtmlTags(modalGenBankDraft.plasmidName)}`;
+            gbModalSubtitle.textContent = `Total Length: ${modalGenBankDraft.totalBp} bp | Total Features: ${modalGenBankDraft.features.length}`;
+            gbLayoutModeSelect.value = modalGenBankDraft.layoutMode || "exact";
+            gbGapInput.value = modalGenBankDraft.gapBp !== undefined ? modalGenBankDraft.gapBp : 100;
+            gbFilterInput.value = "";
+
+            updateModalLayoutModeUI();
+            renderGenBankTypeFilters();
+            renderGenBankModalList();
+            gbModal.classList.add("open");
+        }
+
+        function closeGenBankModal() {
+            gbModal.classList.remove("open");
+            modalGenBankDraft = null;
+        }
+
+        function rebuildGenesFromCurrentGenBank() {
+            if (!currentGenBankData) return;
+            const totalBp = currentGenBankData.totalBp || 5000;
+            const mode = currentGenBankData.layoutMode || "exact";
+            const gapBpInputVal = Math.max(0, Number(currentGenBankData.gapBp) || 0);
+
+            inputName.value = currentGenBankData.plasmidName;
+            inputLength.value = totalBp;
+            inputShowPlasmid.checked = true;
+
+            genesData = genesData.filter(g => g.target !== "plasmid");
+
+            const selectedFeats = currentGenBankData.features
+                .filter(f => f.selected)
+                .sort((a, b) => a.start - b.start);
+
+            const count = selectedFeats.length;
+            if (count > 0) {
+                if (mode === "exact") {
+                    selectedFeats.forEach((feat) => {
+                        const startPos = Math.max(0, Math.min(totalBp, feat.start - 1));
+                        const endPos = Math.max(startPos + 1, Math.min(totalBp, feat.end));
+                        genesData.push({
+                            id: nextGeneId++,
+                            target: "plasmid",
+                            name: feat.name,
+                            start: startPos,
+                            end: endPos,
+                            dir: feat.complement ? "reverse" : "forward",
+                            shape: "box",
+                            color: feat.color,
+                            autoTextColor: true,
+                            textColor: "#ffffff",
+                            fontSize: "",
+                            labelPos: "auto",
+                            isItalic: false
+                        });
+                    });
+                    inputKeepSpacing.checked = false;
+                } else {
+                    let effectiveGap = gapBpInputVal;
+                    if (count * effectiveGap >= totalBp * 0.85) {
+                        effectiveGap = Math.max(10, Math.floor((totalBp * 0.5) / count));
+                    }
+                    const geneLen = Math.max(20, (totalBp - count * effectiveGap) / count);
+                    const initialOffset = effectiveGap / 2;
+
+                    selectedFeats.forEach((feat, idx) => {
+                        const startPos = (initialOffset + idx * (geneLen + effectiveGap)) % totalBp;
+                        const endPos = (startPos + geneLen) % totalBp;
+                        genesData.push({
+                            id: nextGeneId++,
+                            target: "plasmid",
+                            name: feat.name,
+                            start: startPos,
+                            end: endPos,
+                            dir: feat.complement ? "reverse" : "forward",
+                            shape: "box",
+                            color: feat.color,
+                            autoTextColor: true,
+                            textColor: "#ffffff",
+                            fontSize: "",
+                            labelPos: "auto",
+                            isItalic: false
+                        });
+                    });
+                    inputKeepSpacing.checked = true;
+                }
+            }
+
+            clearSelection();
+            updateGenBankButtonState();
+            renderTabs();
+            renderSelection();
+            drawMap();
+            saveState();
+        }
+
+        function applyGenBankFeaturesToMap() {
+            if (!modalGenBankDraft) return;
+            modalGenBankDraft.gapBp = Math.max(0, Number(gbGapInput.value) || 0);
+            modalGenBankDraft.layoutMode = gbLayoutModeSelect.value || "exact";
+            currentGenBankData = JSON.parse(JSON.stringify(modalGenBankDraft));
+            closeGenBankModal();
+            rebuildGenesFromCurrentGenBank();
+        }
+
+        window.setGenBankLayoutMode = function(mode) {
+            if (!currentGenBankData) return;
+            if (currentGenBankData.layoutMode === mode) return;
+            currentGenBankData.layoutMode = mode;
+            rebuildGenesFromCurrentGenBank();
+        };
+
+        btnModeUniform.addEventListener("click", () => setGenBankLayoutMode("uniform"));
+        btnModeExact.addEventListener("click", () => setGenBankLayoutMode("exact"));
+
+        function handleGenBankFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const text = ev.target.result;
+                const parsed = parseGenBank(text);
+                if (!parsed) {
+                    alert("Could not parse GenBank features from this file. Please check that it contains LOCUS and FEATURES sections.");
+                    return;
+                }
+                openGenBankModal(parsed);
+            };
+            reader.readAsText(file);
+        }
+
+        btnImportGb.addEventListener("click", () => gbFileInput.click());
+        btnEditGb.addEventListener("click", () => {
+            if (currentGenBankData) openGenBankModal(currentGenBankData);
+        });
+        gbFileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleGenBankFile(e.target.files[0]);
+                e.target.value = "";
+            }
+        });
+
+        gbLayoutModeSelect.addEventListener("change", updateModalLayoutModeUI);
+        document.getElementById("btn-close-gb-modal").addEventListener("click", closeGenBankModal);
+        document.getElementById("btn-cancel-gb-modal").addEventListener("click", closeGenBankModal);
+        document.getElementById("btn-apply-gb-features").addEventListener("click", applyGenBankFeaturesToMap);
+
+        document.getElementById("btn-gb-check-visible").addEventListener("click", () => {
+            getFilteredModalFeatures().forEach(f => f.selected = true);
+            renderGenBankModalList();
+        });
+        document.getElementById("btn-gb-uncheck-visible").addEventListener("click", () => {
+            getFilteredModalFeatures().forEach(f => f.selected = false);
+            renderGenBankModalList();
+        });
+        document.getElementById("btn-gb-select-all").addEventListener("click", () => {
+            if (!modalGenBankDraft) return;
+            modalGenBankDraft.features.forEach(f => f.selected = true);
+            renderGenBankModalList();
+        });
+        document.getElementById("btn-gb-deselect-all").addEventListener("click", () => {
+            if (!modalGenBankDraft) return;
+            modalGenBankDraft.features.forEach(f => f.selected = false);
+            renderGenBankModalList();
+        });
+        document.getElementById("btn-gb-no-primers").addEventListener("click", () => {
+            if (!modalGenBankDraft) return;
+            modalGenBankDraft.features.forEach(f => {
+                const t = f.type.toLowerCase();
+                f.selected = (t !== "primer" && t !== "primer_bind");
+            });
+            renderGenBankModalList();
+        });
+        gbFilterInput.addEventListener("input", renderGenBankModalList);
+
+        const centerCanvas = document.getElementById("center-canvas");
+        centerCanvas.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            centerCanvas.classList.add("drag-over");
+        });
+        centerCanvas.addEventListener("dragleave", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!centerCanvas.contains(e.relatedTarget)) {
+                centerCanvas.classList.remove("drag-over");
+            }
+        });
+        centerCanvas.addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            centerCanvas.classList.remove("drag-over");
+
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleGenBankFile(e.dataTransfer.files[0]);
+            } else if (e.dataTransfer) {
+                const droppedText = e.dataTransfer.getData("text/plain");
+                if (droppedText && /LOCUS\s+/i.test(droppedText)) {
+                    const parsed = parseGenBank(droppedText);
+                    if (parsed) openGenBankModal(parsed);
+                }
+            }
+        });
+
+        // ==========================================
+        // 遺伝子間の距離を一定に保つモード（隣接連動）ヘルパー
+        // ==========================================
+        function getGeneLengthBp(g, totalLength, isLinear) {
+            if (isLinear) return Math.max(0, g.end - g.start);
+            let len = g.end - g.start;
+            if (len < 0) len += totalLength;
+            return len;
+        }
+
+        function getOrderedSiblingGenes(targetGene) {
+            const target = targetGene.target || "plasmid";
+            const siblings = genesData.filter(g => (g.target || "plasmid") === target);
+            siblings.sort((a, b) => a.start - b.start);
+            return siblings;
+        }
+
+        function getAdjacentGenes(targetGene) {
+            const siblings = getOrderedSiblingGenes(targetGene);
+            if (siblings.length <= 1) return { prev: null, next: null };
+            const idx = siblings.findIndex(g => g.id === targetGene.id);
+            if (idx === -1) return { prev: null, next: null };
+            const isLinear = targetGene.target && targetGene.target.startsWith("linear_");
+            if (isLinear) {
+                return {
+                    prev: idx > 0 ? siblings[idx - 1] : null,
+                    next: idx < siblings.length - 1 ? siblings[idx + 1] : null
+                };
+            } else {
+                return {
+                    prev: siblings[(idx - 1 + siblings.length) % siblings.length],
+                    next: siblings[(idx + 1) % siblings.length]
+                };
+            }
+        }
+
+        function applyKeepSpacingResize(gene, edge, rawDeltaBp, baseState) {
+            const isLinear = gene.target && gene.target.startsWith("linear_");
+            let maxBp = Number(inputLength.value) || 5000;
+            if (isLinear) {
+                const lId = parseInt(gene.target.split("_")[1]);
+                const l = linearsData.find(x => x.id === lId);
+                maxBp = l ? l.bpLength : 5000;
+            }
+            const minGeneLen = Math.max(10, Math.round(maxBp * 0.005));
+
+            if (edge === "end") {
+                const selfLen0 = getGeneLengthBp(baseState.self, maxBp, isLinear);
+                let minDelta = -(selfLen0 - minGeneLen);
+                let maxDelta = maxBp - selfLen0;
+
+                if (baseState.next) {
+                    const nextLen0 = getGeneLengthBp(baseState.next, maxBp, isLinear);
+                    maxDelta = Math.min(maxDelta, nextLen0 - minGeneLen);
+                }
+
+                const clampedDelta = Math.max(minDelta, Math.min(maxDelta, rawDeltaBp));
+                if (isLinear) {
+                    gene.end = Math.max(0, Math.min(maxBp, baseState.self.end + clampedDelta));
+                    if (baseState.nextObj && baseState.next) {
+                        baseState.nextObj.start = Math.max(0, Math.min(maxBp, baseState.next.start + clampedDelta));
+                    }
+                } else {
+                    gene.end = (((baseState.self.end + clampedDelta) % maxBp) + maxBp) % maxBp;
+                    if (baseState.nextObj && baseState.next) {
+                        baseState.nextObj.start = (((baseState.next.start + clampedDelta) % maxBp) + maxBp) % maxBp;
+                    }
+                }
+            } else if (edge === "start") {
+                const selfLen0 = getGeneLengthBp(baseState.self, maxBp, isLinear);
+                let minDelta = -(maxBp - selfLen0);
+                let maxDelta = selfLen0 - minGeneLen;
+
+                if (baseState.prev) {
+                    const prevLen0 = getGeneLengthBp(baseState.prev, maxBp, isLinear);
+                    minDelta = Math.max(minDelta, -(prevLen0 - minGeneLen));
+                }
+
+                const clampedDelta = Math.max(minDelta, Math.min(maxDelta, rawDeltaBp));
+                if (isLinear) {
+                    gene.start = Math.max(0, Math.min(maxBp, baseState.self.start + clampedDelta));
+                    if (baseState.prevObj && baseState.prev) {
+                        baseState.prevObj.end = Math.max(0, Math.min(maxBp, baseState.prev.end + clampedDelta));
+                    }
+                } else {
+                    gene.start = (((baseState.self.start + clampedDelta) % maxBp) + maxBp) % maxBp;
+                    if (baseState.prevObj && baseState.prev) {
+                        baseState.prevObj.end = (((baseState.prev.end + clampedDelta) % maxBp) + maxBp) % maxBp;
+                    }
+                }
+            }
+        }
 
         function getContrastColor(hexColor) {
             if (!hexColor || hexColor.length !== 7) return "black";
@@ -404,7 +1222,6 @@
             return { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
         }
 
-        // 制限酵素のオフセットに応じた線・テキスト位置計算ヘルパー（内外同じ長さ伸び、線端と名前の距離を一定に保つ）
         function getSiteMetrics(site, thickness) {
             let userOffset = site.textOffset !== undefined ? site.textOffset : 15;
             if (site.cutType === "none" && site.textOffset === undefined) userOffset = 5;
@@ -436,7 +1253,20 @@
             return 'Sticky ⏋';
         }
 
-        // 共通値の判定ヘルパー（複数選択時用）
+        function getNextLabelPos(current) {
+            const cur = current || 'auto';
+            if (cur === 'auto') return 'inside';
+            if (cur === 'inside') return 'outside';
+            return 'auto';
+        }
+
+        function formatLabelPos(pos) {
+            const p = pos || 'auto';
+            if (p === 'inside') return 'Inside';
+            if (p === 'outside') return 'Outside';
+            return 'Auto (Overflow Out)';
+        }
+
         function getCommonValue(arr, key) {
             if (arr.length === 0) return "";
             const first = arr[0][key];
@@ -465,6 +1295,14 @@
             }
         };
 
+        window.toggleGeneLabelPos = function(id) {
+            const obj = genesData.find(o => o.id === id);
+            if (obj) {
+                obj.labelPos = getNextLabelPos(obj.labelPos);
+                renderSelection(); drawMap(); saveState();
+            }
+        };
+
         window.toggleSiteCutType = function(id) {
             const obj = sitesData.find(o => o.id === id);
             if (obj) {
@@ -481,7 +1319,6 @@
             }
         };
 
-        // 複数選択一括操作用グローバル関数
         window.batchUpdateGenes = function(key, value, rerender = false) {
             const ids = getSelectedIds('gene');
             genesData.forEach(g => {
@@ -509,6 +1346,15 @@
             if (targets.length === 0) return;
             const nextDir = targets[0].dir === 'forward' ? 'reverse' : 'forward';
             targets.forEach(g => g.dir = nextDir);
+            renderSelection(); drawMap(); saveState();
+        };
+
+        window.batchToggleGeneLabelPos = function() {
+            const ids = getSelectedIds('gene');
+            const targets = genesData.filter(g => ids.includes(g.id));
+            if (targets.length === 0) return;
+            const nextPos = getNextLabelPos(targets[0].labelPos);
+            targets.forEach(g => g.labelPos = nextPos);
             renderSelection(); drawMap(); saveState();
         };
 
@@ -641,7 +1487,6 @@
                 return;
             }
 
-            // 単一選択の場合
             if (selectedItems.length === 1) {
                 const item = selectedItems[0];
                 if (item.type === 'gene') {
@@ -651,6 +1496,7 @@
                     const div = document.createElement("div"); div.className = "gene-block";
                     const shapeText = gene.shape === 'arrow' ? 'Arrow ➔' : 'Box ◼';
                     const dirText = gene.dir === 'forward' ? 'Forward ⟳' : 'Reverse ⟲';
+                    const labelPosText = formatLabelPos(gene.labelPos);
                     
                     div.innerHTML = `
                         <div style="font-size: 12px; color: #64b5f6; font-weight: bold; margin-bottom: 8px;">Gene (on ${targetText})</div>
@@ -663,6 +1509,10 @@
                             <div style="flex: 1;"><label>Shape</label><button class="btn-toggle" onclick="toggleGeneShape(${gene.id})">${shapeText}</button></div>
                             <div style="flex: 1;"><label>Direction</label><button class="btn-toggle" onclick="toggleGeneDir(${gene.id})" ${gene.shape === 'box' ? 'disabled' : ''}>${dirText}</button></div>
                             <div style="flex: 1.2;"><label>Font Size</label><input type="number" value="${gene.fontSize || ''}" placeholder="Global" onchange="saveState()" oninput="updateGene(${gene.id}, 'fontSize', this.value)"></div>
+                        </div>
+                        <div class="input-group">
+                            <label>Label Position</label>
+                            <button class="btn-toggle" onclick="toggleGeneLabelPos(${gene.id})">${labelPosText}</button>
                         </div>
                         <div class="input-group" style="display: flex; gap: 8px;">
                             <div style="flex: 1;"><label>Color</label><input type="color" value="${gene.color}" onchange="saveState()" oninput="updateGene(${gene.id}, 'color', this.value)" style="height: 35px; padding: 0;"></div>
@@ -747,7 +1597,6 @@
                 return;
             }
 
-            // 複数選択時のパネル構築
             const selGenes = genesData.filter(g => isSelectedItem('gene', g.id));
             const selSites = sitesData.filter(s => isSelectedItem('site', s.id));
             const selTexts = textsData.filter(t => isSelectedItem('text', t.id));
@@ -805,6 +1654,7 @@
                 const allBox = selGenes.every(g => g.shape === 'box');
                 const shapeLabel = hasCommonValue(selGenes, 'shape') ? (selGenes[0].shape === 'arrow' ? 'Arrow ➔' : 'Box ◼') : 'Mixed';
                 const dirLabel = hasCommonValue(selGenes, 'dir') ? (selGenes[0].dir === 'forward' ? 'Forward ⟳' : 'Reverse ⟲') : 'Mixed';
+                const labelPosLabel = hasCommonValue(selGenes, 'labelPos') ? formatLabelPos(selGenes[0].labelPos) : 'Mixed';
 
                 const div = document.createElement("div"); div.className = "gene-block";
                 div.innerHTML = `
@@ -818,6 +1668,10 @@
                         <div style="flex: 1;"><label>Shape</label><button class="btn-toggle" onclick="batchToggleGeneShape()">${shapeLabel}</button></div>
                         <div style="flex: 1;"><label>Direction</label><button class="btn-toggle" onclick="batchToggleGeneDir()" ${allBox ? 'disabled' : ''}>${dirLabel}</button></div>
                         <div style="flex: 1.2;"><label>Font Size</label><input type="number" value="${commonFs}" placeholder="Mixed" onchange="saveState()" oninput="batchUpdateGenes('fontSize', this.value)"></div>
+                    </div>
+                    <div class="input-group">
+                        <label>Label Position</label>
+                        <button class="btn-toggle" onclick="batchToggleGeneLabelPos()">${labelPosLabel}</button>
                     </div>
                     <div class="input-group" style="display: flex; gap: 8px;">
                         <div style="flex: 1;"><label>Color</label><input type="color" value="${repColor}" onchange="saveState()" oninput="batchUpdateGenes('color', this.value)" style="height: 35px; padding: 0;"></div>
@@ -916,7 +1770,30 @@
             selectionContainer.appendChild(delBtn);
         }
 
-        function updateGene(id, key, value) { const obj = genesData.find(o => o.id === id); if (obj) { if (key === 'start' || key === 'end') obj[key] = Number(value); else if (key === 'fontSize') obj[key] = value === '' ? '' : Number(value); else obj[key] = value; if (key === 'shape' || key === 'autoTextColor') renderSelection(); drawMap(); } }
+        function updateGene(id, key, value) {
+            const obj = genesData.find(o => o.id === id);
+            if (!obj) return;
+            if ((key === 'start' || key === 'end') && inputKeepSpacing.checked) {
+                const newVal = Number(value);
+                const oldVal = obj[key];
+                const rawDelta = newVal - oldVal;
+                const { prev, next } = getAdjacentGenes(obj);
+                const baseState = {
+                    self: { start: obj.start, end: obj.end },
+                    prev: prev ? { start: prev.start, end: prev.end } : null,
+                    next: next ? { start: next.start, end: next.end } : null,
+                    prevObj: prev,
+                    nextObj: next
+                };
+                applyKeepSpacingResize(obj, key, rawDelta, baseState);
+            } else {
+                if (key === 'start' || key === 'end') obj[key] = Number(value);
+                else if (key === 'fontSize') obj[key] = value === '' ? '' : Number(value);
+                else obj[key] = value;
+            }
+            if (key === 'shape' || key === 'autoTextColor' || key === 'labelPos') renderSelection();
+            drawMap();
+        }
         function updateSite(id, key, value) { const obj = sitesData.find(o => o.id === id); if (obj) { if (key === 'bp' || key === 'textOffset' || key === 'lineWidth') obj[key] = Number(value); else if (key === 'fontSize') obj[key] = value === '' ? '' : Number(value); else obj[key] = value; drawMap(); } }
         function updateText(id, key, value) { const obj = textsData.find(o => o.id === id); if (obj) { obj[key] = (key === 'fontSize' || key === 'x' || key === 'y') ? Number(value) : value; drawMap(); } }
         function updateLinear(id, key, value) { const obj = linearsData.find(o => o.id === id); if (obj) { obj[key] = (key === 'width' || key === 'thickness' || key === 'bpLength') ? Number(value) : value; drawMap(); } }
@@ -934,7 +1811,6 @@
         };
         window.deleteRecomb = function(id) { recombsData = recombsData.filter(r => r.id !== id); selectedItems = selectedItems.filter(i => !(i.type === 'recomb' && i.id === id)); renderSelection(); drawMap(); saveState(); };
 
-        // コピー＆ペースト実装（Linear DNA選択時は載っている遺伝子・制限酵素サイトも自動コピー）
         function copySelectedItems() {
             if (selectedItems.length === 0) return;
             clipboardItems = [];
@@ -975,10 +1851,9 @@
             pasteCount++;
             const newSelection = [];
             const totalLength = Number(inputLength.value) || 5000;
-            const linearIdMap = {}; // 旧Linear ID -> 新Linear ID
-            const geneIdMap = {};   // 旧Gene ID -> 新Gene ID
+            const linearIdMap = {};
+            const geneIdMap = {};
 
-            // 1. まず Linear DNA を先に複製して ID マップを作る
             clipboardItems.forEach(item => {
                 if (item.type === 'linear') {
                     const newId = nextLinearId++;
@@ -992,7 +1867,6 @@
                 }
             });
 
-            // 2. 遺伝子・制限酵素サイト・テキストを複製
             clipboardItems.forEach(item => {
                 if (item.type === 'gene') {
                     const newId = nextGeneId++;
@@ -1063,7 +1937,6 @@
                 }
             });
 
-            // 3. Recombination の複製（スナップ先も一緒に複製されていれば追従）
             clipboardItems.forEach(item => {
                 if (item.type === 'recomb') {
                     const newId = nextRecombId++;
@@ -1120,7 +1993,7 @@
                     return;
                 }
             }
-            genesData.push({ id: newId, target, name: "New Gene", start, end, dir: "forward", shape: "box", color: "#2196F3", autoTextColor: true, textColor: "#ffffff", fontSize: "", isItalic: false });
+            genesData.push({ id: newId, target, name: "New Gene", start, end, dir: "forward", shape: "box", color: "#2196F3", autoTextColor: true, textColor: "#ffffff", fontSize: "", labelPos: "auto", isItalic: false });
             selectSingleItem('gene', newId); renderSelection(); drawMap(); saveState();
         });
 
@@ -1169,49 +2042,58 @@
             selectSingleItem('recomb', newId); renderSelection(); drawMap(); saveState();
         });
 
-        // 環状プラスミドの遺伝子名(<textPath>)を、PowerPoint・Illustrator両対応の標準<text>群へ変換
         function convertCircularGeneLabelToTexts(gene, totalLength, globalFontSize) {
-            const textStr = gene.name || "";
+            const rawStr = gene.name || "";
             const svgNS = "http://www.w3.org/2000/svg";
             const gEl = document.createElementNS(svgNS, "g");
-            if (!textStr) return gEl;
+            if (!rawStr) return gEl;
 
             const finalTextColor = gene.autoTextColor ? getContrastColor(gene.color) : gene.textColor;
             const finalFontSize = Number(gene.fontSize) || globalFontSize;
+            const { runs } = parseRichTextRuns(rawStr, true, gene.isItalic);
+            if (runs.length === 0) return gEl;
 
-            // 実DOM上のSVGでフォントに応じた正確な1文字ごとの幅を計測
-            const measureEl = document.createElementNS(svgNS, "text");
-            measureEl.setAttribute("font-family", "Arial, sans-serif");
-            measureEl.setAttribute("font-size", String(finalFontSize));
-            measureEl.setAttribute("font-weight", "bold");
-            if (gene.isItalic) measureEl.setAttribute("font-style", "italic");
-            measureEl.textContent = textStr;
-            svg.appendChild(measureEl);
-
-            const totalMeasured = measureEl.getComputedTextLength();
             const charMetrics = [];
-            let idx = 0;
-            while (idx < textStr.length) {
-                const cp = textStr.codePointAt(idx);
-                const charLen = cp > 0xFFFF ? 2 : 1;
-                const ch = textStr.slice(idx, idx + charLen);
-                let w = 0;
-                try {
-                    w = measureEl.getSubStringLength(idx, charLen);
-                } catch (err) {
-                    w = finalFontSize * 0.6;
-                }
-                if (!w || w <= 0) {
-                    w = ch.trim() === "" ? finalFontSize * 0.3 : finalFontSize * 0.6;
-                }
-                charMetrics.push({ ch, width: w });
-                idx += charLen;
-            }
-            svg.removeChild(measureEl);
+            runs.forEach(run => {
+                const sz = (run.sub || run.sup) ? finalFontSize * 0.75 : finalFontSize;
+                const measureEl = document.createElementNS(svgNS, "text");
+                measureEl.setAttribute("font-family", "Arial, sans-serif");
+                measureEl.setAttribute("font-size", String(sz));
+                measureEl.setAttribute("font-weight", run.bold ? "bold" : "normal");
+                if (run.italic) measureEl.setAttribute("font-style", "italic");
+                measureEl.textContent = run.text;
+                svg.appendChild(measureEl);
 
-            const totalWidth = totalMeasured > 0
-                ? totalMeasured
-                : charMetrics.reduce((acc, item) => acc + item.width, 0);
+                let idx = 0;
+                while (idx < run.text.length) {
+                    const cp = run.text.codePointAt(idx);
+                    const charLen = cp > 0xFFFF ? 2 : 1;
+                    const ch = run.text.slice(idx, idx + charLen);
+                    let w = 0;
+                    try {
+                        w = measureEl.getSubStringLength(idx, charLen);
+                    } catch (err) {
+                        w = sz * 0.6;
+                    }
+                    if (!w || w <= 0) {
+                        w = ch.trim() === "" ? sz * 0.3 : sz * 0.6;
+                    }
+                    charMetrics.push({
+                        ch,
+                        width: w,
+                        bold: run.bold,
+                        italic: run.italic,
+                        underline: run.underline,
+                        sub: run.sub,
+                        sup: run.sup,
+                        fontSize: sz
+                    });
+                    idx += charLen;
+                }
+                svg.removeChild(measureEl);
+            });
+
+            const totalWidth = charMetrics.reduce((acc, item) => acc + item.width, 0);
 
             let midBp = (gene.start + gene.end) / 2;
             if (gene.start > gene.end) midBp += totalLength / 2;
@@ -1222,18 +2104,21 @@
             const radius = 200;
 
             let cursor = 0;
-            charMetrics.forEach(({ ch, width }) => {
-                const centerOffset = (cursor + width / 2) - (totalWidth / 2);
-                cursor += width;
+            charMetrics.forEach((item) => {
+                const centerOffset = (cursor + item.width / 2) - (totalWidth / 2);
+                cursor += item.width;
 
-                if (ch.trim() === "") return;
+                if (item.ch.trim() === "") return;
 
                 const charAngle = isBottom
                     ? (midAngle - centerOffset / radius)
                     : (midAngle + centerOffset / radius);
 
-                const cx = plasmidX + radius * Math.cos(charAngle);
-                const cy = plasmidY + radius * Math.sin(charAngle);
+                const radialOffset = item.sup ? finalFontSize * 0.25 : (item.sub ? -finalFontSize * 0.2 : 0);
+                const charRadius = isBottom ? (radius - radialOffset) : (radius + radialOffset);
+
+                const cx = plasmidX + charRadius * Math.cos(charAngle);
+                const cy = plasmidY + charRadius * Math.sin(charAngle);
                 const rotDeg = isBottom
                     ? ((charAngle * 180 / Math.PI) - 90)
                     : ((charAngle * 180 / Math.PI) + 90);
@@ -1243,13 +2128,14 @@
                 charEl.setAttribute("y", cy.toFixed(2));
                 charEl.setAttribute("transform", `rotate(${rotDeg.toFixed(2)}, ${cx.toFixed(2)}, ${cy.toFixed(2)})`);
                 charEl.setAttribute("font-family", "Arial, sans-serif");
-                charEl.setAttribute("font-size", String(finalFontSize));
-                if (gene.isItalic) charEl.setAttribute("font-style", "italic");
-                charEl.setAttribute("font-weight", "bold");
+                charEl.setAttribute("font-size", String(item.fontSize));
+                if (item.italic) charEl.setAttribute("font-style", "italic");
+                if (item.underline) charEl.setAttribute("text-decoration", "underline");
+                charEl.setAttribute("font-weight", item.bold ? "bold" : "normal");
                 charEl.setAttribute("fill", finalTextColor);
                 charEl.setAttribute("text-anchor", "middle");
                 charEl.setAttribute("dy", "0.35em");
-                charEl.textContent = ch;
+                charEl.textContent = item.ch;
                 gEl.appendChild(charEl);
             });
 
@@ -1267,7 +2153,6 @@
                 t.removeAttribute('stroke-dasharray'); 
             });
 
-            // PowerPoint等でも遺伝子名が表示されるよう、環状遺伝子の<textPath>を回転付き<text>群へ変換
             const totalLength = Number(inputLength.value) || 5000;
             const globalFontSize = Number(inputFontSize.value) || 14;
             clonedSvg.querySelectorAll('text[data-gene-id]').forEach(textEl => {
@@ -1281,7 +2166,6 @@
                 }
             });
 
-            // 未使用となったtextPath用パスを整理
             clonedSvg.querySelectorAll('path[id^="textPath-gene-"]').forEach(p => p.remove());
             const defs = clonedSvg.querySelector('defs');
             if (defs && defs.children.length === 0) defs.remove();
@@ -1309,7 +2193,7 @@
             const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.href = url; link.download = (inputName.value || "Untitled_Plasmid") + ".svg";
+            link.href = url; link.download = (stripHtmlTags(inputName.value) || "Untitled_Plasmid") + ".svg";
             document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
         });
 
@@ -1332,7 +2216,7 @@
                 const dataUrl = canvas.toDataURL(mimeType);
                 const link = document.createElement("a");
                 link.href = dataUrl;
-                link.download = (inputName.value || "Untitled_Plasmid") + "." + format;
+                link.download = (stripHtmlTags(inputName.value) || "Untitled_Plasmid") + "." + format;
                 document.body.appendChild(link); link.click(); document.body.removeChild(link);
                 URL.revokeObjectURL(url);
             };
@@ -1343,7 +2227,7 @@
         btnExportJpeg.addEventListener("click", () => exportImage('jpeg'));
 
         function updateRecombBindings() {
-            const globalThickness = Number(inputThickness.value) || 15;
+            const globalThickness = Number(inputThickness.value) || 40;
             const totalLength = Number(inputLength.value);
 
             recombsData.forEach(r => {
@@ -1418,7 +2302,7 @@
 
             const nameText = inputName.value;
             const totalLength = Number(inputLength.value);
-            const thickness = Number(inputThickness.value) || 15;
+            const thickness = Number(inputThickness.value) || 40;
             const globalFontSize = Number(inputFontSize.value) || 14; 
             const showLength = inputShowLength.checked; 
             const showPlasmid = inputShowPlasmid.checked;
@@ -1437,7 +2321,8 @@
                     </g>
                 `;
                 const nameY = showLength ? plasmidY - 10 : plasmidY;
-                nameTextHTML = `<text class="draggable-plasmid" x="${plasmidX}" y="${nameY}" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="black" dy="0.35em" style="pointer-events: all; cursor: grab;">${nameText}</text>`;
+                const nameRich = buildSvgRichContent(nameText, true, false);
+                nameTextHTML = `<text class="draggable-plasmid" x="${plasmidX}" y="${nameY}" font-family="Arial, sans-serif" font-size="24" font-weight="${nameRich.baseBold ? 'bold' : 'normal'}" text-anchor="middle" fill="black" dy="0.35em" style="pointer-events: all; cursor: grab;">${nameRich.innerSvg}</text>`;
                 lengthTextHTML = showLength ? `<text class="draggable-plasmid" x="${plasmidX}" y="${plasmidY + 25}" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" fill="black" dy="0.35em" style="pointer-events: all; cursor: grab;">${totalLength} bp</text>` : "";
             }
             
@@ -1464,8 +2349,9 @@
 
             linearsData.forEach(l => {
                 const isSelected = isSelectedItem('linear', l.id) ? " selected" : "";
+                const lineRich = buildSvgRichContent(l.name, true, false);
                 const lineHTML = `<line class="hit-area" x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="transparent" stroke-width="${Math.max(15, l.thickness + 10)}" style="pointer-events: all; cursor: grab;" /><line x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="${l.color}" stroke-width="${l.thickness}" stroke-linecap="round" style="pointer-events: none;" />`;
-                const textHTML = `<text class="linear-label" x="${l.x - 10}" y="${l.y}" font-family="Arial, sans-serif" font-size="${globalFontSize}" font-weight="bold" fill="black" text-anchor="end" dy="0.35em" style="pointer-events: none;">${l.name}</text>`;
+                const textHTML = `<text class="linear-label" x="${l.x - 10}" y="${l.y}" font-family="Arial, sans-serif" font-size="${globalFontSize}" font-weight="${lineRich.baseBold ? 'bold' : 'normal'}" fill="black" text-anchor="end" dy="0.35em" style="pointer-events: none;">${lineRich.innerSvg}</text>`;
                 const hLeft = `<circle cx="${l.x}" cy="${l.y}" r="6" class="resize-handle" data-id="${l.id}" data-type="linear-start" fill="white" stroke="${l.color}" stroke-width="1.5" />`;
                 const hRight = `<circle cx="${l.x + l.width}" cy="${l.y}" r="6" class="resize-handle" data-id="${l.id}" data-type="linear-end" fill="white" stroke="${l.color}" stroke-width="1.5" />`;
                 allLinearsHTML += `<g class="hover-group draggable-linear${isSelected}" data-id="${l.id}">${lineHTML}${textHTML}${hLeft}${hRight}</g>`;
@@ -1476,8 +2362,12 @@
 
                 const isSelected = isSelectedItem('gene', gene.id) ? " selected" : "";
                 const finalTextColor = gene.autoTextColor ? getContrastColor(gene.color) : gene.textColor;
-                const finalFontSize = gene.fontSize || globalFontSize;
+                const finalFontSize = Number(gene.fontSize) || globalFontSize;
                 const fontStyle = gene.isItalic ? 'font-style="italic"' : '';
+                const textWidthPx = measureLabelWidthPx(gene.name, finalFontSize, gene.isItalic);
+                const labelPosMode = gene.labelPos || "auto";
+                const geneRich = buildSvgRichContent(gene.name, true, gene.isItalic);
+                const geneFontWeight = geneRich.baseBold ? "bold" : "normal";
                 
                 if (gene.target && gene.target.startsWith("linear_")) {
                     const lId = parseInt(gene.target.split("_")[1]);
@@ -1519,7 +2409,21 @@
                     }
                     
                     const midX = (startX + endX) / 2;
-                    const geneLabelHTML = `<text x="${midX}" y="${y}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="${finalTextColor}" text-anchor="middle" dy="0.35em">${gene.name}</text>`;
+                    const boxWidthPx = Math.abs(endX - startX);
+                    const placeOutside = labelPosMode === "outside" || (labelPosMode === "auto" && textWidthPx > Math.max(4, boxWidthPx - 8));
+
+                    let geneLabelHTML = "";
+                    if (placeOutside && stripHtmlTags(gene.name)) {
+                        const lineTopY = topY - 12;
+                        const labelY = lineTopY - 4;
+                        geneLabelHTML = `
+                            <line x1="${midX}" y1="${topY - 2}" x2="${midX}" y2="${lineTopY}" stroke="#444" stroke-width="1.2" style="pointer-events: none;" />
+                            <text class="gene-outside-label" x="${midX}" y="${labelY}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${geneFontWeight}" fill="black" text-anchor="middle">${geneRich.innerSvg}</text>
+                        `;
+                    } else {
+                        geneLabelHTML = `<text x="${midX}" y="${y}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${geneFontWeight}" fill="${finalTextColor}" text-anchor="middle" dy="0.35em">${geneRich.innerSvg}</text>`;
+                    }
+
                     const startHandleHTML = `<circle cx="${startX}" cy="${y}" r="5" class="resize-handle" data-id="${gene.id}" data-type="start" fill="white" stroke="${gene.color}" stroke-width="2" />`;
                     const endHandleHTML = `<circle cx="${endX}" cy="${y}" r="5" class="resize-handle" data-id="${gene.id}" data-type="end" fill="white" stroke="${gene.color}" stroke-width="2" />`;
                     
@@ -1590,20 +2494,50 @@
                     let midBp = (gene.start + gene.end) / 2;
                     if (gene.start > gene.end) midBp += totalLength / 2;
                     midBp = ((midBp % totalLength) + totalLength) % totalLength;
-                    let percent = midBp / totalLength; let startPercent, endPercent, pathSweepFlag;
-                    if (percent > 0.25 && percent < 0.75) { startPercent = percent + 0.24; endPercent = percent - 0.24; pathSweepFlag = 0; } 
-                    else { startPercent = percent - 0.24; endPercent = percent + 0.24; pathSweepFlag = 1; }
 
-                    let startAngle = (startPercent * 2 * Math.PI) - (Math.PI / 2); let endAngle = (endPercent * 2 * Math.PI) - (Math.PI / 2);
-                    let startX = plasmidX + 200 * Math.cos(startAngle); let startY = plasmidY + 200 * Math.sin(startAngle);
-                    let endX = plasmidX + 200 * Math.cos(endAngle); let endY = plasmidY + 200 * Math.sin(endAngle);
-                    
-                    let textPathId = `textPath-gene-${gene.id}`;
-                    allDefsHTML += `<path id="${textPathId}" d="M ${startX} ${startY} A 200 200 0 0 ${pathSweepFlag} ${endX} ${endY}" />`;
-                    const geneLabelHTML = `<text data-gene-id="${gene.id}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="${finalTextColor}" text-anchor="middle" dy="0.35em"><textPath xlink:href="#${textPathId}" href="#${textPathId}" startOffset="50%">${gene.name}</textPath></text>`;
+                    const arcLengthPx = (dist / totalLength) * (2 * Math.PI * 200);
+                    const availableInsidePx = Math.max(4, arcLengthPx - 10);
+                    const placeOutside = labelPosMode === "outside" || (labelPosMode === "auto" && textWidthPx > availableInsidePx);
+
+                    let geneLabelHTML = "";
+                    if (placeOutside && stripHtmlTags(gene.name)) {
+                        const midAngle = ((midBp / totalLength) * 2 * Math.PI) - (Math.PI / 2);
+                        const cosA = Math.cos(midAngle);
+                        const sinA = Math.sin(midAngle);
+
+                        const p1x = plasmidX + (rOuter + 2) * cosA;
+                        const p1y = plasmidY + (rOuter + 2) * sinA;
+                        const p2x = plasmidX + (rOuter + 18) * cosA;
+                        const p2y = plasmidY + (rOuter + 18) * sinA;
+
+                        const isRightHalf = cosA >= -0.001;
+                        const shelfLen = 10;
+                        const p3x = p2x + (isRightHalf ? shelfLen : -shelfLen);
+                        const p3y = p2y;
+                        const textX = p3x + (isRightHalf ? 4 : -4);
+                        const anchor = isRightHalf ? "start" : "end";
+
+                        geneLabelHTML = `
+                            <polyline points="${p1x.toFixed(2)},${p1y.toFixed(2)} ${p2x.toFixed(2)},${p2y.toFixed(2)} ${p3x.toFixed(2)},${p3y.toFixed(2)}" fill="none" stroke="#444" stroke-width="1.2" style="pointer-events: none;" />
+                            <text class="gene-outside-label" x="${textX.toFixed(2)}" y="${p3y.toFixed(2)}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${geneFontWeight}" fill="black" text-anchor="${anchor}" dy="0.35em">${geneRich.innerSvg}</text>
+                        `;
+                    } else {
+                        let percent = midBp / totalLength; let startPercent, endPercent, pathSweepFlag;
+                        if (percent > 0.25 && percent < 0.75) { startPercent = percent + 0.24; endPercent = percent - 0.24; pathSweepFlag = 0; } 
+                        else { startPercent = percent - 0.24; endPercent = percent + 0.24; pathSweepFlag = 1; }
+
+                        let startAngle = (startPercent * 2 * Math.PI) - (Math.PI / 2); let endAngle = (endPercent * 2 * Math.PI) - (Math.PI / 2);
+                        let startX = plasmidX + 200 * Math.cos(startAngle); let startY = plasmidY + 200 * Math.sin(startAngle);
+                        let endX = plasmidX + 200 * Math.cos(endAngle); let endY = plasmidY + 200 * Math.sin(endAngle);
+                        
+                        let textPathId = `textPath-gene-${gene.id}`;
+                        allDefsHTML += `<path id="${textPathId}" d="M ${startX} ${startY} A 200 200 0 0 ${pathSweepFlag} ${endX} ${endY}" />`;
+                        geneLabelHTML = `<text data-gene-id="${gene.id}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${geneFontWeight}" fill="${finalTextColor}" text-anchor="middle" dy="0.35em"><textPath xlink:href="#${textPathId}" href="#${textPathId}" startOffset="50%">${geneRich.innerSvg}</textPath></text>`;
+                    }
+
                     const startHandleHTML = `<circle cx="${visualStartPos.x}" cy="${visualStartPos.y}" r="5" class="resize-handle" data-id="${gene.id}" data-type="start" fill="white" stroke="${gene.color}" stroke-width="2" />`;
                     const endHandleHTML = `<circle cx="${visualEndPos.x}" cy="${visualEndPos.y}" r="5" class="resize-handle" data-id="${gene.id}" data-type="end" fill="white" stroke="${gene.color}" stroke-width="2" />`;
-                    allGenesHTML += `<g class="hover-group${isSelected}"><g class="draggable-gene" data-id="${gene.id}" data-type="body">${elementHTML}${geneLabelHTML}</g>${startHandleHTML}${endHandleHTML}</g>`;
+                    allGenesHTML += `<g class="hover-group${isSelected}" data-gene-group-id="${gene.id}"><g class="draggable-gene" data-id="${gene.id}" data-type="body">${elementHTML}${geneLabelHTML}</g>${startHandleHTML}${endHandleHTML}</g>`;
                 }
             });
 
@@ -1617,6 +2551,8 @@
                 let cutLineWidth = site.lineWidth !== undefined ? site.lineWidth : Math.max(2, thickness * 0.12);
                 const hitAreaWidth = Math.max(12, cutLineWidth + 10);
                 const { lineProtrusion, textGap } = getSiteMetrics(site, thickness);
+                const siteRich = buildSvgRichContent(site.name, true, site.isItalic);
+                const siteFontWeight = siteRich.baseBold ? "bold" : "normal";
 
                 if (site.target && site.target.startsWith("linear_")) {
                     const lId = parseInt(site.target.split("_")[1]);
@@ -1640,8 +2576,8 @@
 
                     let textY = topY - textGap;
                     const textHTML = `
-                        <text class="hit-area" x="${posX}" y="${textY}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="transparent" stroke="transparent" stroke-width="12" text-anchor="middle" style="pointer-events: all; cursor: grab;">${site.name}</text>
-                        <text class="site-label" x="${posX}" y="${textY}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="black" text-anchor="middle" style="pointer-events: none;">${site.name}</text>
+                        <text class="hit-area" x="${posX}" y="${textY}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${siteFontWeight}" fill="transparent" stroke="transparent" stroke-width="12" text-anchor="middle" style="pointer-events: all; cursor: grab;">${siteRich.innerSvg}</text>
+                        <text class="site-label" x="${posX}" y="${textY}" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${siteFontWeight}" fill="black" text-anchor="middle" style="pointer-events: none;">${siteRich.innerSvg}</text>
                     `;
                     const handleHTML = `<circle cx="${posX}" cy="${topY}" r="6" class="resize-handle" data-id="${site.id}" data-type="site" fill="white" stroke="${siteColor}" stroke-width="1.5" />`;
                     allLinearsHTML += `<g class="hover-group clickable-site${isSelected}" data-id="${site.id}">${lineHTML}${textHTML}${handleHTML}</g>`;
@@ -1675,8 +2611,8 @@
                     if (normalizedAngle > 90 && normalizedAngle < 270) { textRotation += 180; anchor = "end"; }
                     
                     const textHTML = `
-                        <text class="hit-area" x="${textPos.x}" y="${textPos.y}" transform="rotate(${textRotation}, ${textPos.x}, ${textPos.y})" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="transparent" stroke="transparent" stroke-width="12" text-anchor="${anchor}" dy="0.35em" style="pointer-events: all; cursor: grab;">${site.name}</text>
-                        <text class="site-label" x="${textPos.x}" y="${textPos.y}" transform="rotate(${textRotation}, ${textPos.x}, ${textPos.y})" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="bold" fill="black" text-anchor="${anchor}" dy="0.35em" style="pointer-events: none;">${site.name}</text>
+                        <text class="hit-area" x="${textPos.x}" y="${textPos.y}" transform="rotate(${textRotation}, ${textPos.x}, ${textPos.y})" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${siteFontWeight}" fill="transparent" stroke="transparent" stroke-width="12" text-anchor="${anchor}" dy="0.35em" style="pointer-events: all; cursor: grab;">${siteRich.innerSvg}</text>
+                        <text class="site-label" x="${textPos.x}" y="${textPos.y}" transform="rotate(${textRotation}, ${textPos.x}, ${textPos.y})" font-family="Arial, sans-serif" font-size="${finalFontSize}" ${fontStyle} font-weight="${siteFontWeight}" fill="black" text-anchor="${anchor}" dy="0.35em" style="pointer-events: none;">${siteRich.innerSvg}</text>
                     `;
                     const handleHTML = `<circle cx="${outX}" cy="${outY}" r="6" class="resize-handle" data-id="${site.id}" data-type="site" fill="white" stroke="${siteColor}" stroke-width="1.5" />`;
                     allSitesHTML += `<g class="hover-group clickable-site${isSelected}" data-id="${site.id}">${lineHTML}${textHTML}${handleHTML}</g>`;
@@ -1687,10 +2623,11 @@
                 const isSelected = isSelectedItem('text', t.id);
                 const fontStyle = t.isItalic ? 'font-style="italic"' : '';
                 const strokeProps = isSelected ? `stroke="#9c27b0" stroke-width="1" stroke-dasharray="3,3"` : "";
+                const freeRich = buildSvgRichContent(t.text, false, t.isItalic);
                 allTextsHTML += `
                     <g class="draggable-text" data-id="${t.id}">
-                        <text class="hit-area" x="${t.x}" y="${t.y}" font-family="Arial, sans-serif" font-size="${t.fontSize}" ${fontStyle} fill="transparent" stroke="transparent" stroke-width="15" text-anchor="middle" dy="0.35em" style="pointer-events: all; cursor: grab;">${t.text}</text>
-                        <text class="free-text-label" x="${t.x}" y="${t.y}" font-family="Arial, sans-serif" font-size="${t.fontSize}" ${fontStyle} fill="${t.color}" text-anchor="middle" dy="0.35em" ${strokeProps} style="pointer-events: none;">${t.text}</text>
+                        <text class="hit-area" x="${t.x}" y="${t.y}" font-family="Arial, sans-serif" font-size="${t.fontSize}" ${fontStyle} fill="transparent" stroke="transparent" stroke-width="15" text-anchor="middle" dy="0.35em" style="pointer-events: all; cursor: grab;">${freeRich.innerSvg}</text>
+                        <text class="free-text-label" x="${t.x}" y="${t.y}" font-family="Arial, sans-serif" font-size="${t.fontSize}" ${fontStyle} fill="${t.color}" text-anchor="middle" dy="0.35em" ${strokeProps} style="pointer-events: none;">${freeRich.innerSvg}</text>
                     </g>
                 `;
             });
@@ -1699,7 +2636,6 @@
             svg.innerHTML = allDefsHTML + circleHTML + allRecombsHTML + allLinearsHTML + allGenesHTML + allSitesHTML + nameTextHTML + lengthTextHTML + allTextsHTML;
         }
 
-        // --- 矩形範囲選択（Marquee Selection）用の幾何判定ヘルパー ---
         function rectsOverlap(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
             return !(ax2 < bx1 || ax1 > bx2 || ay2 < by1 || ay1 > by2);
         }
@@ -1834,14 +2770,14 @@
 
         function getItemsInMarquee(rx1, ry1, rx2, ry2) {
             const hits = [];
-            const thickness = Number(inputThickness.value) || 15;
+            const thickness = Number(inputThickness.value) || 40;
             const totalLength = Number(inputLength.value) || 5000;
             const showPlasmid = inputShowPlasmid.checked;
             const svgRect = svg.getBoundingClientRect();
 
-            // 1. Genes
             genesData.forEach(gene => {
                 if (gene.target === "plasmid" && !showPlasmid) return;
+                let shapeHit = false;
                 if (gene.target && gene.target.startsWith("linear_")) {
                     const lId = parseInt(gene.target.split("_")[1]);
                     const l = linearsData.find(x => x.id === lId);
@@ -1852,19 +2788,25 @@
                     const gx2 = Math.max(startX, endX);
                     const gy1 = l.y - thickness / 2;
                     const gy2 = l.y + thickness / 2;
-                    if (rectsOverlap(gx1, gy1, gx2, gy2, rx1, ry1, rx2, ry2)) {
-                        hits.push({ type: 'gene', id: gene.id });
-                    }
+                    shapeHit = rectsOverlap(gx1, gy1, gx2, gy2, rx1, ry1, rx2, ry2);
                 } else {
                     const rOuter = 200 + thickness / 2;
                     const rInner = 200 - thickness / 2;
-                    if (circularSectorIntersectsRect(gene.start, gene.end, totalLength, rInner, rOuter, plasmidX, plasmidY, rx1, ry1, rx2, ry2)) {
-                        hits.push({ type: 'gene', id: gene.id });
-                    }
+                    shapeHit = circularSectorIntersectsRect(gene.start, gene.end, totalLength, rInner, rOuter, plasmidX, plasmidY, rx1, ry1, rx2, ry2);
+                }
+
+                let labelHit = false;
+                const outsideEl = svg.querySelector(`.draggable-gene[data-id="${gene.id}"] .gene-outside-label`);
+                const bounds = getElementSvgBounds(outsideEl, svgRect);
+                if (bounds && rectsOverlap(bounds.x1, bounds.y1, bounds.x2, bounds.y2, rx1, ry1, rx2, ry2)) {
+                    labelHit = true;
+                }
+
+                if (shapeHit || labelHit) {
+                    hits.push({ type: 'gene', id: gene.id });
                 }
             });
 
-            // 2. Restriction Sites
             sitesData.forEach(site => {
                 if (site.target === "plasmid" && !showPlasmid) return;
                 let lineHit = false;
@@ -1927,7 +2869,6 @@
                 }
             });
 
-            // 3. Linear DNAs
             linearsData.forEach(l => {
                 const halfTh = Math.max(4, l.thickness / 2);
                 const lineHit = rectsOverlap(l.x, l.y - halfTh, l.x + l.width, l.y + halfTh, rx1, ry1, rx2, ry2);
@@ -1942,7 +2883,6 @@
                 }
             });
 
-            // 4. Recombinations
             recombsData.forEach(r => {
                 let hit = false;
                 if (r.type === "polygon") {
@@ -1960,7 +2900,6 @@
                 }
             });
 
-            // 5. Free Texts
             textsData.forEach(t => {
                 const textEl = svg.querySelector(`.draggable-text[data-id="${t.id}"] .free-text-label`);
                 const bounds = getElementSvgBounds(textEl, svgRect);
@@ -2012,7 +2951,7 @@
 
         function getSnapPoints() {
             let points = [];
-            const thickness = Number(inputThickness.value) || 15;
+            const thickness = Number(inputThickness.value) || 40;
             const totalLength = Number(inputLength.value);
             const showPlasmid = inputShowPlasmid.checked;
 
@@ -2116,6 +3055,7 @@
 
         svg.addEventListener("pointerdown", (e) => {
             if (e.button !== 0 && e.pointerType === 'mouse') return;
+
             const handle = e.target.closest('.resize-handle'); const geneBody = e.target.closest('.draggable-gene'); const siteBody = e.target.closest('.clickable-site');
             const textBody = e.target.closest('.draggable-text'); const linearBody = e.target.closest('.draggable-linear'); const recombBody = e.target.closest('.draggable-recomb');
             const plasmidBody = e.target.closest('.draggable-plasmid');
@@ -2128,7 +3068,24 @@
             if (handle) {
                 const id = Number(handle.getAttribute("data-id")); const type = handle.getAttribute("data-type"); dragMode = type;
                 if (type === 'site') { selectSingleItem('site', id); draggingElement = 'site'; draggingObj = sitesData.find(s => s.id === id); initAngleDrag(e); dragInitialData = { bp: draggingObj.bp }; }
-                else if (type === 'start' || type === 'end') { selectSingleItem('gene', id); draggingElement = 'gene'; draggingObj = genesData.find(g => g.id === id); initAngleDrag(e); dragInitialData = { start: draggingObj.start, end: draggingObj.end }; }
+                else if (type === 'start' || type === 'end') {
+                    selectSingleItem('gene', id);
+                    draggingElement = 'gene';
+                    draggingObj = genesData.find(g => g.id === id);
+                    initAngleDrag(e);
+                    const { prev, next } = getAdjacentGenes(draggingObj);
+                    dragInitialData = {
+                        start: draggingObj.start,
+                        end: draggingObj.end,
+                        spacingBase: {
+                            self: { start: draggingObj.start, end: draggingObj.end },
+                            prev: prev ? { start: prev.start, end: prev.end } : null,
+                            next: next ? { start: next.start, end: next.end } : null,
+                            prevObj: prev,
+                            nextObj: next
+                        }
+                    };
+                }
                 else if (type === 'linear-start' || type === 'linear-end') { selectSingleItem('linear', id); draggingElement = 'linear'; draggingObj = linearsData.find(l => l.id === id); dragInitialData = { x: draggingObj.x, width: draggingObj.width }; }
                 else if (type.startsWith('recomb-p')) { 
                     selectSingleItem('recomb', id); draggingElement = 'recomb'; 
@@ -2186,7 +3143,6 @@
                 dragInitialData = { x: plasmidX, y: plasmidY };
             }
             else {
-                // 空白エリアクリック：ドラッグで矩形範囲選択（Marquee Selection）を開始
                 if (!e.shiftKey) {
                     clearSelection();
                 }
@@ -2339,11 +3295,16 @@
                     if (l) {
                         const bpDiffLinear = (dx / l.width) * l.bpLength;
                         if (draggingElement === 'gene') {
-                            if (dragMode === 'body') { draggingObj.start = dragInitialData.start + bpDiffLinear; draggingObj.end = dragInitialData.end + bpDiffLinear; } 
-                            else if (dragMode === 'start') { draggingObj.start = dragInitialData.start + bpDiffLinear; } 
-                            else if (dragMode === 'end') { draggingObj.end = dragInitialData.end + bpDiffLinear; }
-                            draggingObj.start = Math.max(0, Math.min(l.bpLength, draggingObj.start));
-                            draggingObj.end = Math.max(0, Math.min(l.bpLength, draggingObj.end));
+                            if (dragMode === 'body') {
+                                draggingObj.start = Math.max(0, Math.min(l.bpLength, dragInitialData.start + bpDiffLinear));
+                                draggingObj.end = Math.max(0, Math.min(l.bpLength, dragInitialData.end + bpDiffLinear));
+                            } else if ((dragMode === 'start' || dragMode === 'end') && inputKeepSpacing.checked && dragInitialData.spacingBase) {
+                                applyKeepSpacingResize(draggingObj, dragMode, bpDiffLinear, dragInitialData.spacingBase);
+                            } else if (dragMode === 'start') {
+                                draggingObj.start = Math.max(0, Math.min(l.bpLength, dragInitialData.start + bpDiffLinear));
+                            } else if (dragMode === 'end') {
+                                draggingObj.end = Math.max(0, Math.min(l.bpLength, dragInitialData.end + bpDiffLinear));
+                            }
                         } else if (draggingElement === 'site') {
                             draggingObj.bp = dragInitialData.bp + bpDiffLinear;
                             draggingObj.bp = Math.max(0, Math.min(l.bpLength, draggingObj.bp));
@@ -2361,14 +3322,20 @@
                     const bpDiff = Math.round((dragCumulativeAngle / (2 * Math.PI)) * totalLength);
                     
                     if (draggingElement === 'gene') {
-                        if (dragMode === 'body') { draggingObj.start = dragInitialData.start + bpDiff; draggingObj.end = dragInitialData.end + bpDiff; } 
-                        else if (dragMode === 'start') { draggingObj.start = dragInitialData.start + bpDiff; } 
-                        else if (dragMode === 'end') { draggingObj.end = dragInitialData.end + bpDiff; }
-                        draggingObj.start = (draggingObj.start % totalLength + totalLength) % totalLength;
-                        draggingObj.end = (draggingObj.end % totalLength + totalLength) % totalLength;
+                        if (dragMode === 'body') {
+                            draggingObj.start = (dragInitialData.start + bpDiff) % totalLength;
+                            draggingObj.end = (dragInitialData.end + bpDiff) % totalLength;
+                            draggingObj.start = (draggingObj.start + totalLength) % totalLength;
+                            draggingObj.end = (draggingObj.end + totalLength) % totalLength;
+                        } else if ((dragMode === 'start' || dragMode === 'end') && inputKeepSpacing.checked && dragInitialData.spacingBase) {
+                            applyKeepSpacingResize(draggingObj, dragMode, bpDiff, dragInitialData.spacingBase);
+                        } else if (dragMode === 'start') {
+                            draggingObj.start = (((dragInitialData.start + bpDiff) % totalLength) + totalLength) % totalLength;
+                        } else if (dragMode === 'end') {
+                            draggingObj.end = (((dragInitialData.end + bpDiff) % totalLength) + totalLength) % totalLength;
+                        }
                     } else if (draggingElement === 'site') {
-                        draggingObj.bp = dragInitialData.bp + bpDiff;
-                        draggingObj.bp = (draggingObj.bp % totalLength + totalLength) % totalLength;
+                        draggingObj.bp = (((dragInitialData.bp + bpDiff) % totalLength) + totalLength) % totalLength;
                     }
                 }
             }
@@ -2393,7 +3360,6 @@
         window.addEventListener("pointerup", handlePointerUp);
         window.addEventListener("pointercancel", handlePointerUp); 
 
-        // マウスホイールによるプラスミド内の全遺伝子（および制限酵素サイト）の一括回転
         svg.addEventListener("wheel", (e) => {
             if (!inputShowPlasmid.checked) return;
             const plasmidGenes = genesData.filter(g => g.target === "plasmid");
@@ -2431,14 +3397,18 @@
         inputShowLength.addEventListener("change", () => { drawMap(); saveState(); }); 
         inputThickness.addEventListener("input", drawMap); inputThickness.addEventListener("change", saveState); 
         inputFontSize.addEventListener("input", drawMap); inputFontSize.addEventListener("change", saveState); 
+        inputKeepSpacing.addEventListener("change", saveState);
 
         window.addEventListener("keydown", (e) => {
             if (!e.key) return;
             const key = e.key.toLowerCase();
+            if (key === 'escape' && gbModal.classList.contains('open')) {
+                closeGenBankModal();
+                return;
+            }
             const activeTag = document.activeElement.tagName.toLowerCase();
             const isInputFocused = (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select');
 
-            // Ctrl+I: 選択中のすべての対応オブジェクトの斜体を一括切り替え
             if ((e.ctrlKey || e.metaKey) && key === 'i') {
                 e.preventDefault(); 
                 batchToggleAllItalic();
@@ -2447,7 +3417,6 @@
 
             if (isInputFocused) return;
 
-            // Ctrl+C: コピー
             if ((e.ctrlKey || e.metaKey) && key === 'c') {
                 if (selectedItems.length > 0) {
                     e.preventDefault();
@@ -2456,7 +3425,6 @@
                 return;
             }
 
-            // Ctrl+V: ペースト（複製）
             if ((e.ctrlKey || e.metaKey) && key === 'v') {
                 if (clipboardItems.length > 0) {
                     e.preventDefault();
