@@ -66,7 +66,7 @@
         .recomb-block { border: 1px solid #7c465d; padding: 15px; border-radius: 5px; background-color: #4a2c38; border-left: 4px solid #f06292; margin-bottom: 10px; }
         .multi-block { border: 1px solid #5a6578; padding: 15px; border-radius: 5px; background-color: #282c34; border-left: 4px solid #90caf9; margin-bottom: 10px; }
 
-        svg { background-color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.3); touch-action: none; }
+        svg { background-color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.3); touch-action: none; flex-shrink: 0; }
         text { user-select: none; pointer-events: none; }
         
         .draggable-gene, .draggable-linear, .draggable-recomb, .draggable-plasmid { cursor: grab; }
@@ -191,7 +191,7 @@
     <div id="center-panel">
         <div id="tab-bar"></div>
         <div id="center-canvas">
-            <svg width="800" height="800" id="main-svg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
+            <svg width="1200" height="850" id="main-svg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
         </div>
     </div>
 
@@ -221,6 +221,16 @@
         <div class="input-group">
             <label id="lbl-global-font-size">Global Font Size</label>
             <input type="number" id="input-font-size" min="8" max="36" value="14">
+        </div>
+        <div class="input-group" style="display: flex; gap: 8px;">
+            <div style="flex: 1;">
+                <label id="lbl-artboard-width">Artboard Width</label>
+                <input type="number" id="input-artboard-width" min="400" max="4000" value="1200">
+            </div>
+            <div style="flex: 1;">
+                <label id="lbl-artboard-height">Artboard Height</label>
+                <input type="number" id="input-artboard-height" min="400" max="4000" value="850">
+            </div>
         </div>
         
         <hr style="margin: 20px 0; border: 0; border-top: 2px dashed #555;">
@@ -288,6 +298,8 @@
         const inputShowPlasmid = document.getElementById("input-show-plasmid"); 
         const inputThickness = document.getElementById("input-thickness");
         const inputFontSize = document.getElementById("input-font-size"); 
+        const inputArtboardWidth = document.getElementById("input-artboard-width");
+        const inputArtboardHeight = document.getElementById("input-artboard-height");
         const selectionContainer = document.getElementById("selection-container");
         const btnAddGene = document.getElementById("btn-add-gene");
         const btnAddSite = document.getElementById("btn-add-site");
@@ -352,6 +364,8 @@
                 totalLength: "Total Length (bp)",
                 geneThickness: "Gene Thickness",
                 globalFontSize: "Global Font Size",
+                artboardWidth: "Artboard Width",
+                artboardHeight: "Artboard Height",
                 selectedItem: "Selected Item",
                 emptySelection: 'Click an object on the canvas to view properties.<br><span style="font-size: 11px; color: #888;">(Drag on empty canvas or Shift + Click to select multiple)</span>',
                 targetPlasmid: "Plasmid",
@@ -455,6 +469,8 @@
                 totalLength: "全長 (bp)",
                 geneThickness: "遺伝子の太さ",
                 globalFontSize: "全体のフォントサイズ",
+                artboardWidth: "アートボード幅",
+                artboardHeight: "アートボード高さ",
                 selectedItem: "選択中のアイテム",
                 emptySelection: 'キャンバス上のオブジェクトをクリックするとプロパティが表示されます。<br><span style="font-size: 11px; color: #888;">（空白部分をドラッグ、または Shift + クリックで複数選択）</span>',
                 targetPlasmid: "プラスミド",
@@ -570,6 +586,8 @@
             document.getElementById("lbl-show-length").textContent = t("show");
             document.getElementById("lbl-gene-thickness").textContent = t("geneThickness");
             document.getElementById("lbl-global-font-size").textContent = t("globalFontSize");
+            document.getElementById("lbl-artboard-width").textContent = t("artboardWidth");
+            document.getElementById("lbl-artboard-height").textContent = t("artboardHeight");
             document.getElementById("lbl-selected-item").textContent = t("selectedItem");
 
             document.getElementById("lbl-gb-layout-mode").textContent = t("gbLayoutMode");
@@ -607,9 +625,32 @@
         btnLangEn.addEventListener("click", () => setLanguage("en"));
         btnLangJa.addEventListener("click", () => setLanguage("ja"));
 
-        const DEFAULT_CENTER = 400;
-        let plasmidX = DEFAULT_CENTER;
-        let plasmidY = DEFAULT_CENTER;
+        const DEFAULT_ARTBOARD_WIDTH = 1200;
+        const DEFAULT_ARTBOARD_HEIGHT = 850;
+        const DEFAULT_CENTER_X = DEFAULT_ARTBOARD_WIDTH / 2;
+        const DEFAULT_CENTER_Y = DEFAULT_ARTBOARD_HEIGHT / 2;
+        let currentArtboardWidth = DEFAULT_ARTBOARD_WIDTH;
+        let currentArtboardHeight = DEFAULT_ARTBOARD_HEIGHT;
+        let plasmidX = DEFAULT_CENTER_X;
+        let plasmidY = DEFAULT_CENTER_Y;
+
+        function applyArtboardDimensions(w, h, adjustPlasmidCenter = false) {
+            const prevW = currentArtboardWidth;
+            const prevH = currentArtboardHeight;
+            const widthVal = Math.max(400, Math.min(4000, Number(w) || DEFAULT_ARTBOARD_WIDTH));
+            const heightVal = Math.max(400, Math.min(4000, Number(h) || DEFAULT_ARTBOARD_HEIGHT));
+            svg.setAttribute("width", String(widthVal));
+            svg.setAttribute("height", String(heightVal));
+            currentArtboardWidth = widthVal;
+            currentArtboardHeight = heightVal;
+
+            if (adjustPlasmidCenter && (prevW !== widthVal || prevH !== heightVal)) {
+                const offsetX = plasmidX - (prevW / 2);
+                const offsetY = plasmidY - (prevH / 2);
+                plasmidX = (widthVal / 2) + offsetX;
+                plasmidY = (heightVal / 2) + offsetY;
+            }
+        }
 
         let artboards = [];
         let activeArtboardId = null;
@@ -821,6 +862,8 @@
                 plasmidName: inputName.value, plasmidLength: inputLength.value,
                 showLength: inputShowLength.checked, showPlasmid: inputShowPlasmid.checked,
                 thickness: inputThickness.value, globalFontSize: inputFontSize.value,
+                artboardWidth: Number(inputArtboardWidth.value) || DEFAULT_ARTBOARD_WIDTH,
+                artboardHeight: Number(inputArtboardHeight.value) || DEFAULT_ARTBOARD_HEIGHT,
                 plasmidX, plasmidY,
                 genbankData: currentGenBankData ? JSON.parse(JSON.stringify(currentGenBankData)) : null,
                 history, historyIndex,
@@ -849,8 +892,14 @@
             inputShowLength.checked = d.showLength; 
             inputShowPlasmid.checked = d.showPlasmid !== undefined ? d.showPlasmid : true;
             inputThickness.value = d.thickness; inputFontSize.value = d.globalFontSize;
-            plasmidX = d.plasmidX !== undefined ? d.plasmidX : DEFAULT_CENTER;
-            plasmidY = d.plasmidY !== undefined ? d.plasmidY : DEFAULT_CENTER;
+            const abW = d.artboardWidth || DEFAULT_ARTBOARD_WIDTH;
+            const abH = d.artboardHeight || DEFAULT_ARTBOARD_HEIGHT;
+            inputArtboardWidth.value = abW;
+            inputArtboardHeight.value = abH;
+            applyArtboardDimensions(abW, abH, false);
+
+            plasmidX = d.plasmidX !== undefined ? d.plasmidX : (abW / 2);
+            plasmidY = d.plasmidY !== undefined ? d.plasmidY : (abH / 2);
             currentGenBankData = d.genbankData ? JSON.parse(JSON.stringify(d.genbankData)) : null;
             
             history = d.history; historyIndex = d.historyIndex;
@@ -880,7 +929,8 @@
                     nextGeneId: 1, nextSiteId: 1, nextTextId: 1, nextLinearId: 1, nextRecombId: 1,
                     plasmidName: "New Plasmid", plasmidLength: 5000, showLength: true, showPlasmid: true,
                     thickness: 40, globalFontSize: 14,
-                    plasmidX: DEFAULT_CENTER, plasmidY: DEFAULT_CENTER,
+                    artboardWidth: DEFAULT_ARTBOARD_WIDTH, artboardHeight: DEFAULT_ARTBOARD_HEIGHT,
+                    plasmidX: DEFAULT_CENTER_X, plasmidY: DEFAULT_CENTER_Y,
                     genbankData: null,
                     history: [], historyIndex: -1,
                     selectedItems: []
@@ -925,7 +975,8 @@
                 nextGeneId: 1, nextSiteId: 1, nextTextId: 1, nextLinearId: 1, nextRecombId: 1,
                 plasmidName: "Untitled Plasmid", plasmidLength: 5000, showLength: true, showPlasmid: true,
                 thickness: 40, globalFontSize: 14,
-                plasmidX: DEFAULT_CENTER, plasmidY: DEFAULT_CENTER,
+                artboardWidth: DEFAULT_ARTBOARD_WIDTH, artboardHeight: DEFAULT_ARTBOARD_HEIGHT,
+                plasmidX: DEFAULT_CENTER_X, plasmidY: DEFAULT_CENTER_Y,
                 genbankData: null,
                 history: [], historyIndex: -1,
                 selectedItems: []
@@ -943,6 +994,8 @@
                 plasmidName: inputName.value, plasmidLength: inputLength.value, showLength: inputShowLength.checked,
                 showPlasmid: inputShowPlasmid.checked,
                 thickness: inputThickness.value, globalFontSize: inputFontSize.value,
+                artboardWidth: Number(inputArtboardWidth.value) || DEFAULT_ARTBOARD_WIDTH,
+                artboardHeight: Number(inputArtboardHeight.value) || DEFAULT_ARTBOARD_HEIGHT,
                 plasmidX, plasmidY,
                 genbankData: currentGenBankData ? JSON.parse(JSON.stringify(currentGenBankData)) : null,
                 selectedItems: JSON.parse(JSON.stringify(selectedItems))
@@ -968,8 +1021,14 @@
             inputShowLength.checked = state.showLength; 
             inputShowPlasmid.checked = state.showPlasmid !== undefined ? state.showPlasmid : true;
             inputThickness.value = state.thickness; inputFontSize.value = state.globalFontSize;
-            plasmidX = state.plasmidX !== undefined ? state.plasmidX : DEFAULT_CENTER;
-            plasmidY = state.plasmidY !== undefined ? state.plasmidY : DEFAULT_CENTER;
+            const abW = state.artboardWidth || DEFAULT_ARTBOARD_WIDTH;
+            const abH = state.artboardHeight || DEFAULT_ARTBOARD_HEIGHT;
+            inputArtboardWidth.value = abW;
+            inputArtboardHeight.value = abH;
+            applyArtboardDimensions(abW, abH, false);
+
+            plasmidX = state.plasmidX !== undefined ? state.plasmidX : (abW / 2);
+            plasmidY = state.plasmidY !== undefined ? state.plasmidY : (abH / 2);
             currentGenBankData = state.genbankData ? JSON.parse(JSON.stringify(state.genbankData)) : null;
             
             selectedItems = state.selectedItems ? JSON.parse(JSON.stringify(state.selectedItems)) : [];
@@ -2205,7 +2264,7 @@
 
         btnAddLinear.addEventListener("click", () => {
             const newId = nextLinearId++;
-            linearsData.push({ id: newId, name: "Genome DNA", bpLength: 5000, x: plasmidX - 200, y: plasmidY + 250, width: 400, thickness: 2, color: "#000000" });
+            linearsData.push({ id: newId, name: "Genome DNA", bpLength: 5000, x: plasmidX - 200, y: plasmidY + 280, width: 400, thickness: 2, color: "#000000" });
             selectSingleItem('linear', newId); renderSelection(); drawMap(); saveState();
         });
 
@@ -2213,8 +2272,8 @@
             const newId = nextRecombId++;
             recombsData.push({ 
                 id: newId, type: "cross", color: "#2196F3", 
-                p1x: plasmidX - 150, p1y: plasmidY + 130, p2x: plasmidX + 150, p2y: plasmidY + 130, 
-                p3x: plasmidX + 150, p3y: plasmidY + 250, p4x: plasmidX - 150, p4y: plasmidY + 250,
+                p1x: plasmidX - 150, p1y: plasmidY + 140, p2x: plasmidX + 150, p2y: plasmidY + 140, 
+                p3x: plasmidX + 150, p3y: plasmidY + 280, p4x: plasmidX - 150, p4y: plasmidY + 280,
                 binds: {p1: null, p2: null, p3: null, p4: null}
             });
             selectSingleItem('recomb', newId); renderSelection(); drawMap(); saveState();
@@ -2382,8 +2441,8 @@
             const img = new Image();
             img.onload = function() {
                 const canvas = document.createElement("canvas");
-                canvas.width = svg.getAttribute("width") || 800;
-                canvas.height = svg.getAttribute("height") || 800;
+                canvas.width = Number(svg.getAttribute("width")) || DEFAULT_ARTBOARD_WIDTH;
+                canvas.height = Number(svg.getAttribute("height")) || DEFAULT_ARTBOARD_HEIGHT;
                 const ctx = canvas.getContext("2d");
                 if (format === 'jpeg') {
                     ctx.fillStyle = "white";
@@ -3560,6 +3619,27 @@
         inputShowLength.addEventListener("change", () => { drawMap(); saveState(); }); 
         inputThickness.addEventListener("input", drawMap); inputThickness.addEventListener("change", saveState); 
         inputFontSize.addEventListener("input", drawMap); inputFontSize.addEventListener("change", saveState); 
+
+        function handleArtboardResizeInput() {
+            applyArtboardDimensions(inputArtboardWidth.value, inputArtboardHeight.value, true);
+            drawMap();
+        }
+        inputArtboardWidth.addEventListener("input", handleArtboardResizeInput);
+        inputArtboardHeight.addEventListener("input", handleArtboardResizeInput);
+        inputArtboardWidth.addEventListener("change", () => {
+            const clampedW = Math.max(400, Math.min(4000, Number(inputArtboardWidth.value) || DEFAULT_ARTBOARD_WIDTH));
+            inputArtboardWidth.value = clampedW;
+            applyArtboardDimensions(clampedW, inputArtboardHeight.value, true);
+            drawMap();
+            saveState();
+        });
+        inputArtboardHeight.addEventListener("change", () => {
+            const clampedH = Math.max(400, Math.min(4000, Number(inputArtboardHeight.value) || DEFAULT_ARTBOARD_HEIGHT));
+            inputArtboardHeight.value = clampedH;
+            applyArtboardDimensions(inputArtboardWidth.value, clampedH, true);
+            drawMap();
+            saveState();
+        });
 
         window.addEventListener("keydown", (e) => {
             if (!e.key) return;
