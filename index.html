@@ -145,6 +145,13 @@
             #right-properties { width: 100%; border: none; border-top: 1px solid #444; }
             #center-panel { min-height: 60vh; overflow: visible; }
         }
+
+        /* Recent Colors */
+        .recent-colors { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+        .recent-color-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45); box-sizing: border-box; cursor: pointer; flex-shrink: 0; transition: transform 0.1s; }
+        .recent-color-dot:hover { transform: scale(1.25); border-color: #ffffff; }
+        .recent-color-dot.empty { border: 1px dashed #666; background: transparent; cursor: default; }
+        .recent-color-dot.empty:hover { transform: none; border-color: #666; }
     </style>
 </head>
 <body>
@@ -400,6 +407,8 @@
                 cutBlunt: "Blunt │",
                 cutNone: "None",
                 lineWidth: "Line Width",
+                strokeColor: "Outline Color",
+                strokeWidth: "Outline Width",
                 deleteSite: "Delete Site",
                 freeText: "Free Text",
                 textContent: "Text Content",
@@ -505,6 +514,8 @@
                 cutBlunt: "平滑末端 │",
                 cutNone: "線なし",
                 lineWidth: "線の太さ",
+                strokeColor: "枠線の色",
+                strokeWidth: "枠線の太さ",
                 deleteSite: "サイトを削除",
                 freeText: "フリーテキスト",
                 textContent: "テキスト内容",
@@ -1770,6 +1781,10 @@
                             <div style="flex: 1;"><label>${escapeHtml(t("color"))}</label><input type="color" value="${gene.color}" onchange="saveState()" oninput="updateGene(${gene.id}, 'color', this.value)" style="height: 35px; padding: 0;"></div>
                             <div style="flex: 1;"><label style="display: flex; justify-content: space-between; align-items: center;"><span>${escapeHtml(t("textColor"))}</span><span style="font-size: 11px; font-weight: normal;"><input type="checkbox" ${gene.autoTextColor ? "checked" : ""} onchange="updateGene(${gene.id}, 'autoTextColor', this.checked); saveState();"> ${escapeHtml(t("auto"))}</span></label><input type="color" value="${gene.textColor}" onchange="saveState()" oninput="updateGene(${gene.id}, 'textColor', this.value)" style="height: 35px; padding: 0;" ${gene.autoTextColor ? "disabled" : ""}></div>
                         </div>
+                        <div class="input-group" style="display: flex; gap: 8px;">
+                            <div style="flex: 1;"><label>${escapeHtml(t("strokeColor"))}</label><input type="color" value="${gene.strokeColor || '#000000'}" onchange="saveState()" oninput="updateGene(${gene.id}, 'strokeColor', this.value)" style="height: 35px; padding: 0;"></div>
+                            <div style="flex: 1;"><label>${escapeHtml(t("strokeWidth"))}</label><input type="number" min="0" step="0.5" value="${Number(gene.strokeWidth) || 0}" onchange="saveState()" oninput="updateGene(${gene.id}, 'strokeWidth', this.value)"></div>
+                        </div>
                         <button class="delete-btn" onclick="deleteGene(${gene.id})">${escapeHtml(t("deleteGene"))}</button>
                     `;
                     selectionContainer.appendChild(div);
@@ -1826,6 +1841,10 @@
                             <div style="flex: 1;"><label>${escapeHtml(t("thickness"))}</label><input type="number" value="${l.thickness}" onchange="saveState()" oninput="updateLinear(${l.id}, 'thickness', this.value)"></div>
                         </div>
                         <div class="input-group"><label>${escapeHtml(t("color"))}</label><input type="color" value="${l.color}" onchange="saveState()" oninput="updateLinear(${l.id}, 'color', this.value)" style="height: 35px; padding: 0;"></div>
+                        <div class="input-group" style="display: flex; gap: 8px;">
+                            <div style="flex: 1;"><label>${escapeHtml(t("strokeColor"))}</label><input type="color" value="${l.strokeColor || '#000000'}" onchange="saveState()" oninput="updateLinear(${l.id}, 'strokeColor', this.value)" style="height: 35px; padding: 0;"></div>
+                            <div style="flex: 1;"><label>${escapeHtml(t("strokeWidth"))}</label><input type="number" min="0" step="0.5" value="${Number(l.strokeWidth) || 0}" onchange="saveState()" oninput="updateLinear(${l.id}, 'strokeWidth', this.value)"></div>
+                        </div>
                         <button class="delete-btn" onclick="deleteLinear(${l.id})">${escapeHtml(t("deleteLinear"))}</button>
                     `;
                     selectionContainer.appendChild(div);
@@ -1902,6 +1921,9 @@
                 const commonFs = hasCommonValue(selGenes, 'fontSize') ? getCommonValue(selGenes, 'fontSize') : '';
                 const repColor = selGenes[0].color || '#2196F3';
                 const repTextColor = selGenes[0].textColor || '#ffffff';
+                const repStrokeColor = selGenes[0].strokeColor || '#000000';
+                const strokeWVals = selGenes.map(g => Number(g.strokeWidth) || 0);
+                const commonStrokeW = strokeWVals.every(v => v === strokeWVals[0]) ? strokeWVals[0] : '';
                 const allAutoText = selGenes.every(g => g.autoTextColor);
                 const allBox = selGenes.every(g => g.shape === 'box');
                 const shapeLabel = hasCommonValue(selGenes, 'shape') ? (selGenes[0].shape === 'arrow' ? t("shapeArrow") : t("shapeBox")) : t("placeholderMixed");
@@ -1928,6 +1950,10 @@
                     <div class="input-group" style="display: flex; gap: 8px;">
                         <div style="flex: 1;"><label>${escapeHtml(t("color"))}</label><input type="color" value="${repColor}" onchange="saveState()" oninput="batchUpdateGenes('color', this.value)" style="height: 35px; padding: 0;"></div>
                         <div style="flex: 1;"><label style="display: flex; justify-content: space-between; align-items: center;"><span>${escapeHtml(t("textColor"))}</span><span style="font-size: 11px; font-weight: normal;"><input type="checkbox" ${allAutoText ? "checked" : ""} onchange="batchUpdateGenes('autoTextColor', this.checked, true); saveState();"> ${escapeHtml(t("auto"))}</span></label><input type="color" value="${repTextColor}" onchange="saveState()" oninput="batchUpdateGenes('textColor', this.value)" style="height: 35px; padding: 0;" ${allAutoText ? "disabled" : ""}></div>
+                    </div>
+                    <div class="input-group" style="display: flex; gap: 8px;">
+                        <div style="flex: 1;"><label>${escapeHtml(t("strokeColor"))}</label><input type="color" value="${repStrokeColor}" onchange="saveState()" oninput="batchUpdateGenes('strokeColor', this.value)" style="height: 35px; padding: 0;"></div>
+                        <div style="flex: 1;"><label>${escapeHtml(t("strokeWidth"))}</label><input type="number" min="0" step="0.5" value="${commonStrokeW}" placeholder="${escapeHtml(t("placeholderMixed"))}" onchange="saveState()" oninput="batchUpdateGenes('strokeWidth', this.value)"></div>
                     </div>
                 `;
                 selectionContainer.appendChild(div);
@@ -1983,6 +2009,9 @@
                 const commonW = hasCommonValue(selLinears, 'width') ? getCommonValue(selLinears, 'width') : '';
                 const commonTh = hasCommonValue(selLinears, 'thickness') ? getCommonValue(selLinears, 'thickness') : '';
                 const repColor = selLinears[0].color || '#000000';
+                const repLStrokeColor = selLinears[0].strokeColor || '#000000';
+                const lStrokeWVals = selLinears.map(l => Number(l.strokeWidth) || 0);
+                const commonLStrokeW = lStrokeWVals.every(v => v === lStrokeWVals[0]) ? lStrokeWVals[0] : '';
 
                 const div = document.createElement("div"); div.className = "linear-block";
                 div.innerHTML = `
@@ -1994,6 +2023,10 @@
                         <div style="flex: 1;"><label>${escapeHtml(t("thickness"))}</label><input type="number" value="${commonTh}" placeholder="${escapeHtml(t("placeholderMixed"))}" onchange="saveState()" oninput="batchUpdateLinears('thickness', this.value)"></div>
                     </div>
                     <div class="input-group"><label>${escapeHtml(t("color"))}</label><input type="color" value="${repColor}" onchange="saveState()" oninput="batchUpdateLinears('color', this.value)" style="height: 35px; padding: 0;"></div>
+                    <div class="input-group" style="display: flex; gap: 8px;">
+                        <div style="flex: 1;"><label>${escapeHtml(t("strokeColor"))}</label><input type="color" value="${repLStrokeColor}" onchange="saveState()" oninput="batchUpdateLinears('strokeColor', this.value)" style="height: 35px; padding: 0;"></div>
+                        <div style="flex: 1;"><label>${escapeHtml(t("strokeWidth"))}</label><input type="number" min="0" step="0.5" value="${commonLStrokeW}" placeholder="${escapeHtml(t("placeholderMixed"))}" onchange="saveState()" oninput="batchUpdateLinears('strokeWidth', this.value)"></div>
+                    </div>
                 `;
                 selectionContainer.appendChild(div);
             }
@@ -2022,6 +2055,11 @@
             selectionContainer.appendChild(delBtn);
         }
 
+        function applyGeneStroke(elementHTML, gene) {
+            const w = Number(gene.strokeWidth) || 0;
+            if (w <= 0) return elementHTML;
+            return elementHTML.replace(/ \/>$/, ` stroke="${gene.strokeColor || '#000000'}" stroke-width="${w}" stroke-linejoin="miter" />`);
+        }
         function updateGene(id, key, value) {
             const obj = genesData.find(o => o.id === id);
             if (!obj) return;
@@ -2587,7 +2625,7 @@
             linearsData.forEach(l => {
                 const isSelected = isSelectedItem('linear', l.id) ? " selected" : "";
                 const lineRich = buildSvgRichContent(l.name, true, false);
-                const lineHTML = `<line class="hit-area" x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="transparent" stroke-width="${Math.max(15, l.thickness + 10)}" style="pointer-events: all; cursor: grab;" /><line x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="${l.color}" stroke-width="${l.thickness}" stroke-linecap="round" style="pointer-events: none;" />`;
+                const lineHTML = `<line class="hit-area" x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="transparent" stroke-width="${Math.max(15, l.thickness + 10)}" style="pointer-events: all; cursor: grab;" />${(Number(l.strokeWidth) > 0) ? `<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="${l.strokeColor || '#000000'}" stroke-width="${Number(l.thickness) + 2 * Number(l.strokeWidth)}" stroke-linecap="round" style="pointer-events: none;" />` : ''}<line x1="${l.x}" y1="${l.y}" x2="${l.x + l.width}" y2="${l.y}" stroke="${l.color}" stroke-width="${l.thickness}" stroke-linecap="round" style="pointer-events: none;" />`;
                 const textHTML = `<text class="linear-label" x="${l.x - 10}" y="${l.y}" font-family="Arial, sans-serif" font-size="${globalFontSize}" font-weight="${lineRich.baseBold ? 'bold' : 'normal'}" fill="black" text-anchor="end" dy="0.35em" style="pointer-events: none;">${lineRich.innerSvg}</text>`;
                 const hLeft = `<circle cx="${l.x}" cy="${l.y}" r="6" class="resize-handle" data-id="${l.id}" data-type="linear-start" fill="white" stroke="${l.color}" stroke-width="1.5" />`;
                 const hRight = `<circle cx="${l.x + l.width}" cy="${l.y}" r="6" class="resize-handle" data-id="${l.id}" data-type="linear-end" fill="white" stroke="${l.color}" stroke-width="1.5" />`;
@@ -2645,6 +2683,7 @@
                         }
                     }
                     
+                    elementHTML = applyGeneStroke(elementHTML, gene);
                     const midX = (startX + endX) / 2;
                     const boxWidthPx = Math.abs(endX - startX);
                     const placeOutside = labelPosMode === "outside" || (labelPosMode === "auto" && textWidthPx > Math.max(4, boxWidthPx - 8));
@@ -2728,6 +2767,7 @@
                         }
                     }
 
+                    elementHTML = applyGeneStroke(elementHTML, gene);
                     let midBp = (gene.start + gene.end) / 2;
                     if (gene.start > gene.end) midBp += totalLength / 2;
                     midBp = ((midBp % totalLength) + totalLength) % totalLength;
@@ -3687,6 +3727,79 @@
 
         applyStaticTranslations();
         loadFromArtboard(1);
+    </script>
+<script>
+    // Recent Colors: 直近で使った5色を、各カラー入力の直下に小さな丸で表示する
+    (function() {
+        const KEY = 'plasmidIllustratorRecentColors';
+        const MAX = 5;
+        const HEX = /^#[0-9a-f]{6}$/i;
+        let recent = [];
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+            if (Array.isArray(saved)) recent = saved.filter(c => HEX.test(c)).slice(0, MAX);
+        } catch (e) {}
+
+        function persist() { try { localStorage.setItem(KEY, JSON.stringify(recent)); } catch (e) {} }
+
+        function fillRow(row) {
+            row.innerHTML = '';
+            for (let i = 0; i < MAX; i++) {
+                const dot = document.createElement('span');
+                if (recent[i]) {
+                    dot.className = 'recent-color-dot';
+                    dot.style.backgroundColor = recent[i];
+                    dot.dataset.color = recent[i];
+                    dot.title = recent[i];
+                } else {
+                    dot.className = 'recent-color-dot empty';
+                }
+                row.appendChild(dot);
+            }
+        }
+
+        function refreshAll() { document.querySelectorAll('.recent-colors').forEach(fillRow); }
+
+        function addRecent(color) {
+            if (!HEX.test(color)) return;
+            color = color.toLowerCase();
+            recent = [color].concat(recent.filter(c => c !== color)).slice(0, MAX);
+            persist();
+            refreshAll();
+        }
+
+        function attachRows(root) {
+            root.querySelectorAll('input[type="color"]').forEach(inp => {
+                if (inp.dataset.recentAttached) return;
+                inp.dataset.recentAttached = '1';
+                const row = document.createElement('div');
+                row.className = 'recent-colors';
+                fillRow(row);
+                inp.insertAdjacentElement('afterend', row);
+            });
+        }
+
+        document.addEventListener('change', (e) => {
+            const el = e.target;
+            if (el && el.matches && el.matches('input[type="color"]')) addRecent(el.value);
+        }, true);
+
+        document.addEventListener('click', (e) => {
+            const dot = e.target.closest && e.target.closest('.recent-color-dot[data-color]');
+            if (!dot) return;
+            const inp = dot.parentElement.previousElementSibling;
+            if (!inp || inp.type !== 'color' || inp.disabled) return;
+            inp.value = dot.dataset.color;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        const panel = document.getElementById('right-properties');
+        if (panel) {
+            attachRows(panel);
+            new MutationObserver(() => attachRows(panel)).observe(panel, { childList: true, subtree: true });
+        }
+    })();
     </script>
 </body>
 </html>
