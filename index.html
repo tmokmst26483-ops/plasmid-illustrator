@@ -172,6 +172,7 @@
 
         <hr style="width: 100%; border: 0; border-top: 1px solid #444; margin: 6px 0;">
         <button id="btn-import-gb" class="btn-indigo" style="font-size: 12px;">Import GenBank (.gb)</button>
+        <button id="btn-export-gb" class="btn-indigo" style="font-size: 12px;">Export GenBank (.gb)</button>
         <button id="btn-edit-gb" class="btn-indigo" style="font-size: 12px;" disabled>Edit GenBank Features</button>
         <input type="file" id="gb-file-input" accept=".gb,.gbk,.genbank,.txt" style="display: none;">
 
@@ -356,6 +357,8 @@
                 addRecomb: "+ Add Recombination",
                 addText: "+ Add Text",
                 importGb: "Import GenBank (.gb)",
+                exportGb: "Export GenBank (.gb)",
+                exportGbTitle: "Saves the features and the full editing state. Re-import this file to resume editing. The sequence is a placeholder (n).",
                 editGb: "Edit GenBank Features",
                 posMode: "Position Mode",
                 equalLen: "Equal Len",
@@ -463,6 +466,8 @@
                 addRecomb: "+ 相同組換えを追加",
                 addText: "+ テキストを追加",
                 importGb: "GenBank読み込み (.gb)",
+                exportGb: "GenBank出力 (.gb)",
+                exportGbTitle: "フィーチャーと編集状態をすべて保存します。このファイルを読み込むと編集を再開できます。配列はプレースホルダー(n)です。",
                 editGb: "GenBankフィーチャー編集",
                 posMode: "配置モード",
                 equalLen: "均等配置",
@@ -583,6 +588,8 @@
             btnAddText.textContent = t("addText");
             btnImportGb.textContent = t("importGb");
             btnEditGb.textContent = t("editGb");
+            document.getElementById("btn-export-gb").textContent = t("exportGb");
+            document.getElementById("btn-export-gb").title = t("exportGbTitle");
 
             document.getElementById("lbl-pos-mode").textContent = t("posMode");
             btnModeUniform.textContent = t("equalLen");
@@ -1390,6 +1397,7 @@
             const reader = new FileReader();
             reader.onload = (ev) => {
                 const text = ev.target.result;
+                if (restoreFromGenBankText(text)) return;
                 const parsed = parseGenBank(text);
                 if (!parsed) {
                     alert(t("alertParseError"));
@@ -1467,11 +1475,191 @@
             } else if (e.dataTransfer) {
                 const droppedText = e.dataTransfer.getData("text/plain");
                 if (droppedText && /LOCUS\s+/i.test(droppedText)) {
+                    if (restoreFromGenBankText(droppedText)) return;
                     const parsed = parseGenBank(droppedText);
                     if (parsed) openGenBankModal(parsed);
                 }
             }
         });
+
+        // ==========================================
+        // GenBank 出力 / 編集状態つき再インポート
+        // ==========================================
+        const PIL_STATE_MARKER = "PIL:";
+
+        function pilEncodeState(obj) {
+            const bytes = new TextEncoder().encode(JSON.stringify(obj));
+            let bin = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            return btoa(bin);
+        }
+
+        function pilDecodeState(b64) {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return JSON.parse(new TextDecoder().decode(bytes));
+        }
+
+        function buildGenBankText() {
+            saveToCurrentArtboard();
+            const ab = artboards.find(a => a.id === activeArtboardId);
+            const data = JSON.parse(JSON.stringify(ab.data));
+            delete data.history; delete data.historyIndex; delete data.selectedItems;
+
+            const total = Math.max(1, Math.round(Number(data.plasmidLength) || 5000));
+            const plainName = (stripHtmlTags(String(data.plasmidName || "")) || "Untitled Plasmid").replace(/\s+/g, " ");
+            const locusBase = plainName.replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "");
+            const locusName = (locusBase || "Untitled_Plasmid").slice(0, 24);
+            const fileBase = (plainName.replace(/[\\\/:*?"<>|]+/g, "_").trim()) || "Untitled_Plasmid";
+
+            const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+            const now = new Date();
+            const dateStr = String(now.getDate()).padStart(2, "0") + "-" + months[now.getMonth()] + "-" + now.getFullYear();
+
+            const q = (s) => String(s).replace(/\s+/g, " ").replace(/"/g, '""');
+            const clampBp = (v) => Math.max(1, Math.min(total, Math.round(Number(v) || 0)));
+            const colorOf = (c) => /^#[0-9a-fA-F]{6}$/.test(c || "") ? c : "#84b0dc";
+
+            const out = [];
+            out.push(`LOCUS       ${locusName.padEnd(16)} ${String(total).padStart(11)} bp    DNA     circular SYN ${dateStr}`);
+            out.push(`DEFINITION  ${plainName}; exported from Plasmid Illustrator.`);
+            out.push("ACCESSION   .");
+            out.push("VERSION     .");
+            out.push("KEYWORDS    .");
+            out.push("SOURCE      synthetic construct");
+            out.push("  ORGANISM  synthetic construct");
+            out.push("COMMENT     This file stores the editing state of Plasmid Illustrator.");
+            out.push("            Re-import it into Plasmid Illustrator to resume editing.");
+            out.push("            The sequence is a placeholder (n). Do not edit the PIL lines.");
+            const b64 = pilEncodeState({ app: "PlasmidIllustrator", version: 1, data: data });
+            for (let i = 0; i < b64.length; i += 60) {
+                out.push("            " + PIL_STATE_MARKER + b64.slice(i, i + 60));
+            }
+            out.push("FEATURES             Location/Qualifiers");
+            out.push(`     source          1..${total}`);
+            out.push('                     /organism="synthetic construct"');
+            out.push('                     /mol_type="other DNA"');
+
+            const feats = [];
+            (data.genes || []).filter(g => g.target === "plasmid").forEach(g => {
+                const s = clampBp((Number(g.start) || 0) + 1);
+                const e = clampBp(g.end);
+                let loc = s <= e ? `${s}..${e}` : `join(${s}..${total},1..${e})`;
+                if (g.dir === "reverse") loc = `complement(${loc})`;
+                const c = colorOf(g.color);
+                feats.push({ pos: s, loc: loc, quals: [
+                    ["label", stripHtmlTags(String(g.name || "")) || "gene"],
+                    ["ApEinfo_fwdcolor", c], ["ApEinfo_revcolor", c]
+                ]});
+            });
+            (data.sites || []).filter(st => st.target === "plasmid").forEach(st => {
+                const p = clampBp(st.bp);
+                const c = colorOf(st.color);
+                feats.push({ pos: p, loc: String(p), quals: [
+                    ["label", stripHtmlTags(String(st.name || "")) || "site"],
+                    ["note", "restriction enzyme site"],
+                    ["ApEinfo_fwdcolor", c], ["ApEinfo_revcolor", c]
+                ]});
+            });
+            feats.sort((a, b) => a.pos - b.pos).forEach(f => {
+                out.push("     " + "misc_feature".padEnd(16) + f.loc);
+                f.quals.forEach(([k, v]) => out.push(`                     /${k}="${q(v)}"`));
+            });
+
+            out.push("ORIGIN");
+            for (let i = 0; i < total; i += 60) {
+                const len = Math.min(60, total - i);
+                const blocks = [];
+                for (let j = 0; j < len; j += 10) blocks.push("n".repeat(Math.min(10, len - j)));
+                out.push(String(i + 1).padStart(9) + " " + blocks.join(" "));
+            }
+            out.push("//");
+            return { text: out.join("\n") + "\n", fileBase: fileBase };
+        }
+
+        function exportGenBankFile() {
+            const built = buildGenBankText();
+            const blob = new Blob([built.text], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = built.fileBase + ".gb";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function extractPilState(text) {
+            if (!text || typeof text !== "string") return null;
+            const parts = [];
+            text.replace(/\r\n/g, "\n").split("\n").forEach(line => {
+                const m = line.match(/^\s*PIL:([A-Za-z0-9+\/=]+)\s*$/);
+                if (m) parts.push(m[1]);
+            });
+            if (parts.length === 0) return null;
+            try {
+                const obj = pilDecodeState(parts.join(""));
+                if (!obj || obj.app !== "PlasmidIllustrator" || !obj.data) return null;
+                return obj;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function restoreFromGenBankText(text) {
+            const payload = extractPilState(text);
+            if (!payload) return false;
+            const s = payload.data;
+            const arr = (v) => Array.isArray(v) ? v : [];
+            const maxId = (a) => a.reduce((m, o) => Math.max(m, Number(o && o.id) || 0), 0);
+            const pick = (v, def) => v !== undefined && v !== null ? v : def;
+
+            const genes = arr(s.genes), sites = arr(s.sites), texts = arr(s.texts), linears = arr(s.linears), recombs = arr(s.recombs);
+            const data = {
+                genes, sites, texts, linears, recombs,
+                nextGeneId: Math.max(Number(s.nextGeneId) || 1, maxId(genes) + 1),
+                nextSiteId: Math.max(Number(s.nextSiteId) || 1, maxId(sites) + 1),
+                nextTextId: Math.max(Number(s.nextTextId) || 1, maxId(texts) + 1),
+                nextLinearId: Math.max(Number(s.nextLinearId) || 1, maxId(linears) + 1),
+                nextRecombId: Math.max(Number(s.nextRecombId) || 1, maxId(recombs) + 1),
+                plasmidName: pick(s.plasmidName, "Imported Plasmid"),
+                plasmidLength: pick(s.plasmidLength, 5000),
+                showLength: pick(s.showLength, true),
+                showPlasmid: pick(s.showPlasmid, true),
+                thickness: pick(s.thickness, 40),
+                globalFontSize: pick(s.globalFontSize, 14),
+                artboardWidth: s.artboardWidth || DEFAULT_ARTBOARD_WIDTH,
+                artboardHeight: s.artboardHeight || DEFAULT_ARTBOARD_HEIGHT,
+                plasmidX: s.plasmidX, plasmidY: s.plasmidY,
+                genbankData: s.genbankData || null,
+                history: [], historyIndex: -1,
+                selectedItems: []
+            };
+
+            saveToCurrentArtboard();
+            const cur = artboards.find(a => a.id === activeArtboardId);
+            const d = cur && cur.data;
+            const isPristine = !!d && !d.genes.length && !d.sites.length && !d.texts.length &&
+                !d.linears.length && !d.recombs.length && !d.genbankData;
+
+            let target;
+            if (isPristine) {
+                target = cur;
+            } else {
+                target = { id: nextArtboardId++, title: "", data: null };
+                artboards.push(target);
+            }
+            target.data = data;
+            target.title = stripHtmlTags(String(data.plasmidName)) || "Untitled Plasmid";
+            loadFromArtboard(target.id);
+            return true;
+        }
+
+        document.getElementById("btn-export-gb").addEventListener("click", exportGenBankFile);
 
         function getContrastColor(hexColor) {
             if (!hexColor || hexColor.length !== 7) return "black";
